@@ -1,13 +1,17 @@
 <template>
     <DropdownMenuRoot :modal="false">
-        <DropdownMenuTrigger ref="userTriggerRef" :title="user.name" :aria-label="user.name" class="ab-trigger px-1">
+        <DropdownMenuTrigger
+            ref="userTriggerRef"
+            :title="user.name"
+            :aria-label="user.name"
+            class="ab-trigger w-[24px] justify-center px-0"
+        >
             <AvatarRoot
                 class="inline-flex h-[18px] w-[18px] items-center justify-center overflow-hidden rounded-full border border-ab-border bg-ab-surface-hover text-[10px] font-semibold"
             >
                 <AvatarImage v-if="user.avatar" :src="user.avatar" alt="" class="h-full w-full object-cover" />
                 <AvatarFallback>{{ user.initials }}</AvatarFallback>
             </AvatarRoot>
-            <span class="hidden max-w-[100px] truncate lg:inline">{{ user.name }}</span>
         </DropdownMenuTrigger>
 
         <DropdownMenuPortal>
