@@ -9,6 +9,8 @@ use ElSchneider\StatamicAdminBar\Support\UrlResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use League\Flysystem\FileAttributes;
+use League\Glide\Server as GlideServer;
 use Statamic\Facades\Stache;
 use Statamic\Facades\StaticCache;
 use Statamic\Http\Controllers\Controller;
@@ -23,7 +25,6 @@ final class CacheController extends Controller
     public function __construct(
         private readonly Access $access,
         private readonly UrlResolver $urlResolver,
-        private readonly CachedImages $cachedImages,
     ) {}
 
     public function stats(): JsonResponse
@@ -160,15 +161,34 @@ final class CacheController extends Controller
         }
 
         try {
-            $summary = $this->cachedImages->summary();
+            if (class_exists(CachedImages::class)) {
+                $summary = app(CachedImages::class)->summary();
+
+                return [
+                    'count' => (int) $summary['count'],
+                    'size' => Str::fileSizeForHumans((int) $summary['size']),
+                ];
+            }
+
+            /** @var GlideServer $glide */
+            $glide = app(GlideServer::class);
+            $count = 0;
+            $size = 0;
+
+            foreach ($glide->getCache()->listContents('', true) as $item) {
+                if ($item instanceof FileAttributes) {
+                    $count++;
+                    $size += (int) ($item->fileSize() ?? 0);
+                }
+            }
+
+            return [
+                'count' => $count,
+                'size' => Str::fileSizeForHumans($size),
+            ];
         } catch (Throwable) {
             return null;
         }
-
-        return [
-            'count' => (int) $summary['count'],
-            'size' => Str::fileSizeForHumans((int) $summary['size']),
-        ];
     }
 
     private function getStaticCacheCount(): int
