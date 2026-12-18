@@ -1,15 +1,15 @@
 <template>
     <div class="flex items-center gap-1.5">
-        <!-- 1. Primary Action: Edit current entry or term -->
+        <!-- 1. Primary Action: Edit current entry or term (20px solid optically balances adjacent 22px bordered controls) -->
         <a
             v-if="entry.show_edit && current?.edit_url"
             :href="current.edit_url"
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+            class="inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-1.5 text-[11px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
         >
-            <BarIcon name="pencil" size="xs" />
+            <BarIcon name="pencil" size="xs" class="h-[11px] w-[11px]" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
