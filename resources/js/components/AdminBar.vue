@@ -1,140 +1,375 @@
 <template>
-    <Toaster />
-    <div
-        v-if="unauthorized"
-        id="admin-bar__unauthorized"
-        class="flex h-admin-bar items-center justify-center bg-background text-sm text-foreground"
-    >
-        <p>
-            You are no longer logged in. Want to
-            <Button variant="link" as-child class="px-0"><a :href="loginUrl">login</a> </Button>?
-        </p>
-    </div>
-    <div v-else-if="data" id="admin-bar__container" class="contents">
-        <Menubar id="admin-bar__menubar" class="flex h-admin-bar contain-layout @container">
-            <!-- Site Actions -->
-            <Button id="admin-bar__home" variant="ghost" size="icon" class="@4xl:w-auto @4xl:px-2" as-child>
-                <a :href="data.site.home_action.url" target="_blank">
-                    <Icon icon="mdi:home" />
+    <ConfigProvider :teleport-to="portalTarget" :scroll-body="false" :dir="dir" :nonce="nonce">
+        <div :dir="dir" :class="['ab-root', isDark ? 'ab-dark' : '']">
+            <!-- Collapsed Restore Toggle (anchored in the exact top-end spot of the hide button) -->
+            <button
+                v-if="collapsed"
+                type="button"
+                :title="`${showBarLabel} (Alt+Shift+A)`"
+                :aria-label="showBarLabel"
+                class="ab-focus fixed top-[5px] end-1.5 z-20 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100"
+                @click="toggleCollapsed(false)"
+            >
+                <BarIcon name="panel-top-open" />
+            </button>
+
+            <!-- Unauthorized / Session Expired Banner -->
+            <div
+                v-else-if="unauthorized"
+                role="status"
+                class="flex items-center justify-center gap-2 border-b border-ab-border bg-ab-bg px-3 text-sm text-ab-fg"
+                :style="{ height }"
+            >
+                <span>{{ unauthorized.message }}</span>
+                <a
+                    :href="unauthorized.loginUrl"
+                    class="ab-focus rounded-sm font-medium text-ab-fg underline underline-offset-2 hover:opacity-80"
+                >
+                    {{ unauthorized.loginLabel }}
                 </a>
-            </Button>
+                <button
+                    type="button"
+                    :title="unauthorized.dismissLabel"
+                    :aria-label="unauthorized.dismissLabel"
+                    class="ab-focus ms-2 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm text-ab-muted transition-colors hover:bg-ab-surface-hover hover:text-ab-fg"
+                    @click="handleDismiss"
+                >
+                    <BarIcon name="x" size="xs" />
+                </button>
+            </div>
 
-            <!-- Content -->
-            <MenubarMenu v-for="content in data.content" :key="content.name">
-                <template v-if="content.items?.length">
-                    <MenubarTrigger>
-                        <Icon v-if="content.icon" :icon="content.icon" />
-                        <span class="hidden @4xl:inline">{{ content.name }}</span>
-                    </MenubarTrigger>
-                    <MenubarContent>
-                        <MenuTree :items="content.items" />
-                    </MenubarContent>
-                </template>
+            <!-- Loaded Admin Bar -->
+            <nav
+                v-else-if="data"
+                :aria-label="data.labels.admin_bar"
+                class="flex w-full items-center gap-0.5 border-b border-ab-border bg-ab-bg px-1.5 text-ab-fg"
+                :style="{ height }"
+            >
+                <!-- Start Section -->
+                <div class="flex h-full min-w-0 items-center gap-0.5 overflow-x-auto px-0.5">
+                    <template v-for="(item, index) in data.items.start" :key="item.id">
+                        <BarItem :item="item" :busy-id="busyActionId" align="start" @action="runAction" />
+                        <span
+                            v-if="item.id === 'home' && index < data.items.start.length - 1"
+                            class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                            aria-hidden="true"
+                        />
+                    </template>
+                </div>
 
-                <template v-else>
-                    <Button variant="ghost" :class="content.class" as-child>
-                        <a :href="content.url" target="_blank">
-                            <Icon :icon="content.icon" />
-                            {{ content.name }}
-                        </a>
-                    </Button>
-                </template>
-            </MenubarMenu>
+                <!-- End Section: Page | Cache | Meta | Account & Bar -->
+                <div class="ms-auto flex shrink-0 items-center gap-1">
+                    <EntryActions v-if="data.entry" :entry="data.entry" :labels="data.labels" />
 
-            <div id="admin-bar__actions" class="ml-auto flex items-center gap-2">
-                <!-- Current Entry Items -->
-                <template v-if="data.entry">
-                    <EntryActions :entry="data.entry" />
-                </template>
+                    <span v-if="data.entry" class="mx-1 h-[14px] w-px shrink-0 bg-ab-border" aria-hidden="true" />
 
-                <div id="admin-bar__meta" class="flex items-center gap-2">
-                    <!-- Site Meta -->
-                    <CacheMenu :cache="data.cache" />
-                    <div class="flex gap-1">
-                        <Badge
-                            id="admin-bar__environment"
-                            :variant="data.environment === 'production' ? 'success' : 'warning'"
-                            title="Environment"
-                        >
-                            <span class="max-w-8 truncate @xl:max-w-none">{{
-                                capitalizeFirstLetter(data.environment)
-                            }}</span>
-                        </Badge>
-                        <Badge
-                            v-if="data.entry?.localizations?.length === 1"
-                            variant="outline"
-                            class="uppercase text-muted-foreground"
-                        >
-                            {{ data.entry.short_locale }}
-                        </Badge>
+                    <CacheMenu v-if="data.cache" :cache="data.cache" :labels="data.labels" />
+
+                    <span v-if="data.cache" class="mx-1 h-[14px] w-px shrink-0 bg-ab-border" aria-hidden="true" />
+
+                    <div v-if="data.items.end.length > 0" class="flex items-center gap-1">
+                        <BarItem
+                            v-for="item in data.items.end"
+                            :key="item.id"
+                            :item="item"
+                            :busy-id="busyActionId"
+                            align="end"
+                            @action="runAction"
+                        />
                     </div>
 
-                    <!-- User Menu -->
-                    <UserMenu :user="data.user" />
+                    <span
+                        v-if="data.items.end.length > 0"
+                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                        aria-hidden="true"
+                    />
+
+                    <div class="flex items-center gap-0.5">
+                        <UserMenu v-if="data.user" :user="data.user" :labels="data.labels" />
+
+                        <button
+                            type="button"
+                            :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
+                            :aria-label="data.labels.hide_bar"
+                            class="ab-trigger w-[22px] justify-center px-0 text-ab-muted hover:text-ab-fg"
+                            @click="toggleCollapsed(true)"
+                        >
+                            <BarIcon name="panel-top-close" />
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Loading Placeholder (prevents transparent flash while fetching data) -->
+            <div v-else class="w-full border-b border-ab-border bg-ab-bg" :style="{ height }" aria-hidden="true" />
+
+            <!-- Shadow-scoped portal container for Reka UI menus & popovers -->
+            <div ref="portalTarget" />
+
+            <!-- Toast Notifications -->
+            <div
+                v-if="toasts.length > 0 && !collapsed"
+                class="fixed end-3 bottom-3 z-20 flex max-w-[340px] flex-col gap-2"
+            >
+                <div
+                    v-for="toast in toasts"
+                    :key="toast.id"
+                    :role="toast.variant === 'error' ? 'alert' : 'status'"
+                    :class="[
+                        'flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm shadow-lg',
+                        toast.variant === 'error'
+                            ? 'border-ab-danger-fg/30 bg-ab-danger-bg text-ab-danger-fg'
+                            : 'border-ab-border bg-ab-surface text-ab-fg',
+                    ]"
+                >
+                    <span>{{ toast.description }}</span>
+                    <button
+                        type="button"
+                        :title="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
+                        :aria-label="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
+                        :class="[
+                            'ab-focus inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors',
+                            toast.variant === 'error'
+                                ? 'text-ab-danger-fg/70 hover:bg-ab-danger-bg-hover hover:text-ab-danger-fg'
+                                : 'text-ab-muted hover:bg-ab-surface-hover hover:text-ab-fg',
+                        ]"
+                        @click="dismissToast(toast.id)"
+                    >
+                        <BarIcon name="x" size="xs" />
+                    </button>
                 </div>
             </div>
-        </Menubar>
-    </div>
+        </div>
+    </ConfigProvider>
 </template>
 
 <script setup lang="ts">
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Menubar, MenubarContent, MenubarMenu, MenubarTrigger } from '@/components/ui/menubar'
-import Toaster from '@/components/ui/toast/Toaster.vue'
+import { currentPageUrl, extractErrorMessage, HttpError, requestJson, setCsrfToken } from '@/lib/http';
+import {
+    clearBarState,
+    readCollapsedDir,
+    readShowBarLabel,
+    readThemePreference,
+    resolveIsDark,
+    saveCollapsed,
+    saveCollapsedMeta,
+    saveHeight,
+    saveThemePreference,
+} from '@/lib/storage';
+import { useToasts } from '@/lib/toast';
+import type { ActionBarItem, ActionResponse, AdminBarPayload, ThemePreference, UnauthorizedPayload } from '@/types';
+import { ConfigProvider } from 'reka-ui';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import BarIcon from './BarIcon.vue';
+import BarItem from './BarItem.vue';
+import CacheMenu from './CacheMenu.vue';
+import EntryActions from './EntryActions.vue';
+import UserMenu from './UserMenu.vue';
 
-import { usePreferences } from '@/lib/preferences'
-import { Icon } from '@iconify/vue'
-import type { AdminBarResponse, Data } from '@types'
-import axios, { AxiosError } from 'axios'
-import { onMounted, ref } from 'vue'
-
-import { capitalizeFirstLetter } from '@/lib/utils'
-import CacheMenu from './CacheMenu.vue'
-import EntryActions from './EntryActions.vue'
-import MenuTree from './MenuTree.vue'
-import UserMenu from './UserMenu.vue'
-
-const data = ref<Data | null>(null)
-const unauthorized = ref(false)
-const loginUrl = ref('')
-const { preferences, syncPreferences } = usePreferences()
+interface UnauthorizedState {
+    message: string;
+    loginUrl: string;
+    loginLabel: string;
+    dismissLabel: string;
+}
 
 const props = defineProps<{
-    onStateChange?: (state: string) => void
-}>()
+    endpoint: string;
+    cookieName: string;
+    cookieDomain?: string;
+    height: string;
+    initialDark: boolean;
+    initialCollapsed: boolean;
+    nonce?: string;
+    hostElement: HTMLElement;
+    onDestroy: () => void;
+}>();
 
-onMounted(async () => {
+const portalTarget = ref<HTMLElement>();
+const data = ref<AdminBarPayload | null>(null);
+const unauthorized = ref<UnauthorizedState | null>(null);
+const collapsed = ref(props.initialCollapsed);
+const busyActionId = ref<string | null>(null);
+const themePref = ref<ThemePreference>(readThemePreference());
+const isDark = ref(props.initialDark);
+
+const dir = computed<'ltr' | 'rtl'>(() => data.value?.dir ?? readCollapsedDir());
+const showBarLabel = computed(() => data.value?.labels.show_bar ?? readShowBarLabel());
+
+const { toasts, pushToast, dismissToast, queueDeferredToast, flushDeferredToasts } = useToasts();
+
+let mediaQuery: MediaQueryList | null = null;
+let abortController: AbortController | null = null;
+let hasLoaded = false;
+
+function applyHostGeometry(isCollapsed: boolean): void {
+    props.hostElement.style.background = '';
+    props.hostElement.style.borderBottom = '';
+
+    if (isCollapsed) {
+        props.hostElement.dataset.collapsed = '1';
+        props.hostElement.style.cssText =
+            'position:fixed;top:0;inset-inline-end:0;z-index:99999;height:0;width:0;overflow:visible';
+        document.documentElement.style.removeProperty('--admin-bar-height');
+    } else {
+        delete props.hostElement.dataset.collapsed;
+        props.hostElement.style.cssText = `position:sticky;top:0;z-index:99999;height:${props.height};display:block`;
+        saveHeight(props.height);
+    }
+}
+
+function syncTheme(): void {
+    isDark.value = resolveIsDark(themePref.value);
+    props.hostElement.dataset.theme = isDark.value ? 'dark' : 'light';
+}
+
+function toggleCollapsed(nextCollapsed: boolean): void {
+    collapsed.value = nextCollapsed;
+    saveCollapsed(nextCollapsed);
+    applyHostGeometry(nextCollapsed);
+
+    if (!nextCollapsed && !hasLoaded) {
+        void loadBarData();
+    }
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+    if (event.altKey && event.shiftKey && event.code === 'KeyA') {
+        event.preventDefault();
+        toggleCollapsed(!collapsed.value);
+    }
+}
+
+function handleDismiss(): void {
+    clearBarState(props.cookieName, props.cookieDomain);
+    props.onDestroy();
+}
+
+async function runAction(item: ActionBarItem): Promise<void> {
+    if (busyActionId.value !== null) {
+        return;
+    }
+
+    if (item.confirm && !window.confirm(item.confirm)) {
+        return;
+    }
+
+    busyActionId.value = item.id;
+    let reloading = false;
+
     try {
-        const response = await axios.get<AdminBarResponse>(`/!/statamic-admin-bar`)
+        const { data: response } = await requestJson<ActionResponse>(item.url, {
+            method: item.method,
+            body: { url: currentPageUrl() },
+        });
 
-        const rootEl = document.getElementById('admin-bar')
+        const shouldReload = response?.reload ?? Boolean(item.reload);
 
-        if ('disabled' in response.data && response.data.disabled) {
-            localStorage.removeItem('admin-bar-user')
-            rootEl!.style.display = 'none'
-            props.onStateChange?.('disabled')
-        } else {
-            data.value = response.data as Data
-            rootEl!.style.display = 'block'
-            axios.defaults.headers.common['X-CSRF-TOKEN'] = data.value.csrf_token
-            syncPreferences(response.data.user.preferences)
-            props.onStateChange?.('loaded')
+        if (shouldReload) {
+            reloading = true;
+            if (response?.message) {
+                queueDeferredToast(response.message, 'success');
+            }
+            window.location.reload();
+            return;
+        }
 
-            const adminBarHeight = rootEl!.dataset.adminBarHeight!
-
-            localStorage.setItem('admin-bar-height', adminBarHeight)
-            document.documentElement.style.setProperty('--admin-bar-height', adminBarHeight)
-            rootEl!.classList.add(preferences.value.dark_mode ? 'dark' : '')
+        if (response?.message) {
+            pushToast(response.message, 'success');
         }
     } catch (error: unknown) {
-        if (error instanceof AxiosError && error.response?.status === 403) {
-            unauthorized.value = true
-            loginUrl.value = error.response.data.login
-            props.onStateChange?.('unauthorized')
-            return
+        const fallback = data.value?.labels.action_failed ?? 'Action failed';
+        pushToast(extractErrorMessage(error, fallback), 'error');
+    } finally {
+        if (!reloading) {
+            busyActionId.value = null;
         }
-        props.onStateChange?.('error')
     }
-})
+}
+
+async function loadBarData(): Promise<void> {
+    if (hasLoaded) {
+        return;
+    }
+
+    hasLoaded = true;
+    props.hostElement.setAttribute('data-admin-bar-state', 'loading');
+    abortController = new AbortController();
+
+    try {
+        const separator = props.endpoint.includes('?') ? '&' : '?';
+        const { status, data: response } = await requestJson<AdminBarPayload>(
+            `${props.endpoint}${separator}url=${encodeURIComponent(currentPageUrl())}`,
+            { signal: abortController.signal },
+        );
+
+        if (status === 204 || !response) {
+            clearBarState(props.cookieName, props.cookieDomain);
+            props.onDestroy();
+            return;
+        }
+
+        data.value = response;
+        saveCollapsedMeta(response.dir, response.labels.show_bar);
+        setCsrfToken(response.csrf_token);
+        if (!collapsed.value) {
+            applyHostGeometry(false);
+        }
+
+        if (response.user?.preferences.theme) {
+            themePref.value = response.user.preferences.theme;
+            saveThemePreference(response.user.preferences.theme);
+            syncTheme();
+        }
+
+        props.hostElement.setAttribute('data-admin-bar-state', 'loaded');
+    } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+            return;
+        }
+
+        if (error instanceof HttpError && (error.status === 401 || error.status === 403)) {
+            const payload = error.data as UnauthorizedPayload | null;
+            unauthorized.value = {
+                loginUrl: payload?.login ?? '/cp/auth/login',
+                message: payload?.labels?.session_expired ?? 'You are no longer logged in.',
+                loginLabel: payload?.labels?.login ?? 'Log in',
+                dismissLabel: payload?.labels?.dismiss ?? 'Dismiss',
+            };
+            syncTheme();
+            if (!collapsed.value) {
+                applyHostGeometry(false);
+            }
+            props.hostElement.setAttribute('data-admin-bar-state', 'unauthorized');
+            return;
+        }
+
+        document.documentElement.style.removeProperty('--admin-bar-height');
+        props.onDestroy();
+    }
+}
+
+onMounted(() => {
+    flushDeferredToasts();
+    window.addEventListener('keydown', handleKeydown);
+
+    if (typeof window.matchMedia === 'function') {
+        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        mediaQuery.addEventListener('change', syncTheme);
+    }
+
+    if (collapsed.value) {
+        applyHostGeometry(true);
+        props.hostElement.setAttribute('data-admin-bar-state', 'collapsed');
+        return;
+    }
+
+    void loadBarData();
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', handleKeydown);
+    abortController?.abort();
+    mediaQuery?.removeEventListener('change', syncTheme);
+});
 </script>

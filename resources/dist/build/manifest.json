@@ -1,23 +1,45 @@
 {
-  "resources/css/admin-bar.css": {
-    "file": "assets/admin-bar-BmAcUyzE.css",
-    "src": "resources/css/admin-bar.css",
-    "isEntry": true
+  "_PopoverContentImpl-BfGVkKZu.js": {
+    "file": "assets/PopoverContentImpl-BfGVkKZu.js",
+    "name": "PopoverContentImpl",
+    "imports": [
+      "resources/js/admin-bar.ts"
+    ]
   },
-  "resources/fonts/FamiljenGrotesk-Regular.woff2": {
-    "file": "assets/FamiljenGrotesk-Regular-B-SnMBmh.woff2",
-    "src": "resources/fonts/FamiljenGrotesk-Regular.woff2"
+  "node_modules/reka-ui/dist/PopoverContentModal.js": {
+    "file": "assets/PopoverContentModal-DN3vi9-9.js",
+    "name": "PopoverContentModal",
+    "src": "node_modules/reka-ui/dist/PopoverContentModal.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/admin-bar.ts",
+      "_PopoverContentImpl-BfGVkKZu.js"
+    ]
+  },
+  "node_modules/reka-ui/dist/PopoverContentNonModal.js": {
+    "file": "assets/PopoverContentNonModal-VHs0nSlP.js",
+    "name": "PopoverContentNonModal",
+    "src": "node_modules/reka-ui/dist/PopoverContentNonModal.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/admin-bar.ts",
+      "_PopoverContentImpl-BfGVkKZu.js"
+    ]
   },
   "resources/js/admin-bar.ts": {
-    "file": "assets/admin-bar-CtuMRQ9l.js",
+    "file": "assets/admin-bar-BNcUrctt.js",
     "name": "admin-bar",
     "src": "resources/js/admin-bar.ts",
     "isEntry": true,
-    "css": [
-      "assets/admin-bar-BmAcUyzE.css"
-    ],
-    "assets": [
-      "assets/FamiljenGrotesk-Regular-B-SnMBmh.woff2"
+    "dynamicImports": [
+      "node_modules/reka-ui/dist/PopoverContentModal.js",
+      "node_modules/reka-ui/dist/PopoverContentNonModal.js"
     ]
+  },
+  "resources/js/boot.ts": {
+    "file": "assets/boot-C-A3nxLK.js",
+    "name": "boot",
+    "src": "resources/js/boot.ts",
+    "isEntry": true
   }
 }

@@ -1,64 +1,24 @@
-## Project Overview
+# AGENTS.md
 
-**Statamic Admin Bar**. A frontend admin bar for managing Statamic content directly from the site.
+## Workflow
 
-## Tech Stack
+- `composer check` runs `pun format --test`, `pun lint`, `pun analyse` (PHPStan level 8), and `pest`.
+- `npm run check`, `npm run types:check`, `npm test`, and `npm run build` run Vite+ (`vp check`, `vue-tsc`, `vp test`, `vp build`).
+- `resources/dist/` is generated and committed; CI fails if it differs from a fresh build. `CHANGELOG.md` is written by the release workflow.
+- Sandboxes are machine-specific and live in an untracked `AGENTS.local.md` here or in a parent directory.
 
-- **Backend:** PHP, Laravel, Statamic CMS (v5 + v6)
-- **Frontend:** Vue 3, TypeScript, Tailwind CSS 3, Radix Vue
-- **Build:** Vite with laravel-vite-plugin
-- **Entry points:** `resources/js/admin-bar.ts`, `resources/css/admin-bar.css`
-- **Output:** `resources/dist/`
+## Invariants
 
-## Development Commands
+- Zero overhead for non-CP visitors: uncached sites emit empty HTML; statically cached sites emit only a user-agnostic cookie-gated boot script so visitors without the hint cookie download no JS/CSS and make no PHP requests.
+- Never inject into CP routes, `/!/` action routes, Live Preview responses (`X-Statamic-Live-Preview` / Live Preview token), or SSG runs.
+- Every action route under `routes/actions.php` must pass `EnsureCanViewAdminBar` plus resource-level authorization (`edit`/`publish` policies on entries, `access cache utility` on cache routes, item `can()`/`when()` on custom actions).
+- All frontend styling runs inside Shadow DOM with `@theme inline` pixel tokens; Reka UI portals must target the shadow-scoped portal container.
 
-### Code Quality
+## Gotchas
 
-```bash
-npm run check   # prettier --check, eslint, pint --test
-npm run fix     # the same three, writing
-```
-
-### Building
-
-```bash
-npm run build   # Production build
-npm run dev     # Dev server with HMR
-```
-
-### Testing
-
-```bash
-./vendor/bin/pest
-./vendor/bin/pest --filter=SomeTest
-```
-
-### Pre-commit Hook
-
-Husky runs checks on commit. Do not bypass it.
-
-## Integration Testing
-
-Verifying admin bar changes in a browser needs a Statamic app (v5 and v6) with this addon installed as a path repository.
-
-## Usage in Templates
-
-Add the `admin_bar` tag after the opening `<body>` tag:
-
-```antlers
-{{ admin_bar }}
-```
-
-## Contributing
-
-- Comments say why, not what changed. History belongs in the PR.
-- UI changes: verify in a real browser (agent-browser, Chrome DevTools) and say what you checked. No browser automation available — ask, don't guess.
-- Add nothing you can derive or reuse.
-- Fix the cause, not the reported symptom.
-- No abstraction with a single caller.
-- Let failures surface. No try/catch for tidiness.
-
-## Off-Limits Files
-
-- **`resources/dist/`** — Built by CI on push to `main`. Do NOT commit build output.
-- **`CHANGELOG.md`** — Updated by CI on release. Do NOT edit.
+- Statamic does not bind `Statamic\Preferences\Preferences` as a container singleton. Register preference extensions on `Preference::getFacadeRoot()`, not `$this->app->make(Preferences::class)`.
+- `Data::findByRequestUrl()` returns `Statamic\Structures\Page` for structured collections; unwrap via `$data->entry()`.
+- `InjectAdminBar` belongs on the `statamic.web` middleware group so it runs inside `Statamic\StaticCaching\Middleware\Cache` and cached HTML includes the boot snippet.
+- Tailwind v4 `@property --tw-*` declarations are ignored inside Shadow DOM; `resources/js/admin-bar.ts` hoists only `@property` rules to document scope while keeping all visual styles inside the shadow root.
+- Cache utility permission in Statamic 6 is `access cache utility` (not `manage cache`).
+- Per-route static cache invalidation must call `Cacher::invalidateUrls([$fullUrl])` so Statamic splits domain and path for multi-domain setups.

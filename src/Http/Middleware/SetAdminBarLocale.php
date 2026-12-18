@@ -1,18 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace ElSchneider\StatamicAdminBar\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Statamic\Facades\Preference;
+use Symfony\Component\HttpFoundation\Response;
 
-class SetAdminBarLocale
+final class SetAdminBarLocale
 {
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        if (auth()->check()) {
-            app()->setLocale(auth()->user()->preferred_locale);
+        $previous = app()->getLocale();
+        $preferred = Preference::get('locale');
+
+        if (is_string($preferred) && $preferred !== '') {
+            app()->setLocale(str_replace('-', '_', $preferred));
         }
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 }

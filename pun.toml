@@ -1,0 +1,86 @@
+# Converted from the Laravel Pint preset and Larastan level 8 with `pun migrate`.
+# notes/ holds local, untracked scratch files.
+[files]
+exclude = ["notes"]
+
+[extensions]
+laravel = "on"
+pest = "on"
+phpunit = "on"
+carbon = "on"
+mockery = "on"
+
+[format]
+preset = "laravel"
+
+[format.rules]
+"imports/fully-qualified-strict-types" = true
+"classes/modifier-keywords" = true
+"functions/backtick-to-shell-exec" = true
+"imports/global-namespace" = { import-classes = true, import-constants = true, import-functions = true }
+"operators/new-parentheses" = false
+
+[lint.rules]
+"refactor/rename-phpdoc-tag" = "error"
+"functions/no-unused-closure-use" = "error"
+"style/no-alias-function" = "error"
+"statements/no-empty" = "error"
+"phpdoc/no-superfluous-tags" = { allow-mixed = true, allow-unused-params = true }
+"functions/no-unreachable-default-argument-value" = "error"
+"imports/no-unused" = "error"
+"control-flow/no-useless-return" = "error"
+"style/require-ordered-traits" = "error"
+"phpunit/require-method-casing" = { case = "snake-case" }
+"phpunit/require-protected-setup" = "error"
+"phpdoc/no-access" = "error"
+"phpdoc/no-package" = "error"
+"phpdoc/no-useless-inheritdoc" = "error"
+"style/prefer-self-reference" = "error"
+"classes/prefer-self-in-final" = "error"
+"style/no-array-push" = "error"
+"style/prefer-date-time-immutable" = "error"
+"statements/require-strict-types" = "error"
+"style/prefer-cast-over-intval" = "error"
+"control-flow/no-superfluous-elseif" = "error"
+"control-flow/no-useless-else" = "error"
+"classes/require-member-order" = { order = [
+    "use_trait",
+    "case",
+    "constant",
+    "constant_public",
+    "constant_protected",
+    "constant_private",
+    "property_public",
+    "property_protected",
+    "property_private",
+    "construct",
+    "destruct",
+    "magic",
+    "phpunit",
+    "method_abstract",
+    "method_public_static",
+    "method_public",
+    "method_protected_static",
+    "method_protected",
+    "method_private_static",
+    "method_private",
+], sort-algorithm = "none" }
+"classes/no-protected-in-final" = "error"
+"types/no-loose-comparison" = "error"
+"complexity/no-redundant-nullsafe" = "off"
+"dead-code/no-duplicate-array-key" = "off"
+"dead-code/no-unreachable-code" = "off"
+"dead-code/no-unused-constructor-param" = "off"
+"dead-code/no-unused-expression" = "off"
+"dead-code/no-unused-private-constant" = "off"
+"dead-code/no-unused-private-method" = "off"
+"laravel/no-useless-value-call" = "off"
+"laravel/no-useless-with-call" = "off"
+
+[[lint.overrides]]
+files = ["src", "config"]
+rules = { "complexity/no-redundant-nullsafe" = "error", "dead-code/no-duplicate-array-key" = "error", "dead-code/no-unreachable-code" = "error", "dead-code/no-unused-constructor-param" = "error", "dead-code/no-unused-expression" = "error", "dead-code/no-unused-private-constant" = "error", "dead-code/no-unused-private-method" = "error", "laravel/no-useless-value-call" = "error", "laravel/no-useless-with-call" = "error" }
+
+[analyse]
+preset = "phpstan/level_8"
+paths = ["src"]

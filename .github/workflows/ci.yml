@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Format, lint, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v2
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - run: composer validate --strict
+
+      - run: composer update --no-interaction --prefer-dist --prefer-lowest
+
+      # v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm audit --audit-level=moderate
+
+      - run: composer ci:check
+
+      - run: npm run build
+
+      - name: The committed build is up to date
+        run: git diff --exit-code -- resources/dist
+
+  tests:
+    name: Tests – PHP ${{ matrix.php }} / ${{ matrix.dependencies }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+        dependencies: ['prefer-lowest', 'prefer-stable']
+    steps:
+      # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v2
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - run: composer update --no-interaction --prefer-dist --${{ matrix.dependencies }}
+
+      - run: composer audit --no-interaction
+
+      - run: composer test
