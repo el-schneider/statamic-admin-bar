@@ -3,14 +3,23 @@
         <DropdownMenuSeparator v-if="item.type === 'divider'" class="my-1 h-px bg-ab-border" />
 
         <DropdownMenuSub v-else-if="item.type === 'group' && item.items.length > 0">
-            <DropdownMenuSubTrigger class="ab-menu-item text-ab-fg data-[state=open]:bg-ab-surface-hover">
+            <DropdownMenuSubTrigger
+                :ref="(el) => setSubTriggerRef(item.id, el)"
+                class="ab-menu-item text-ab-fg data-[state=open]:bg-ab-surface-hover"
+            >
                 <BarIcon v-if="item.icon" :name="item.icon" />
                 <span class="truncate">{{ item.label }}</span>
                 <BarIcon name="chevron-right" size="xs" class="ms-auto text-ab-muted rtl:rotate-180" />
             </DropdownMenuSubTrigger>
 
             <DropdownMenuPortal>
-                <DropdownMenuSubContent :side-offset="6" class="ab-panel">
+                <DropdownMenuSubContent
+                    :ref="(el) => setSubContentRef(item.id, el)"
+                    :side-offset="6"
+                    class="ab-panel"
+                    @pointer-down-outside="onSubOutside(item.id, $event)"
+                    @focus-outside="onSubOutside(item.id, $event)"
+                >
                     <MenuTree :items="item.items" :busy-id="busyId" @action="$emit('action', $event)" />
                 </DropdownMenuSubContent>
             </DropdownMenuPortal>
@@ -90,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import { preventShadowOutsideDismiss } from '@/lib/outside';
 import type { ActionBarItem, MenuItem } from '@/types';
 import {
     DropdownMenuItem,
@@ -99,6 +109,7 @@ import {
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
 } from 'reka-ui';
+import type { ComponentPublicInstance } from 'vue';
 import BarIcon from './BarIcon.vue';
 import StatusPill from './StatusPill.vue';
 
@@ -110,4 +121,31 @@ defineProps<{
 defineEmits<{
     action: [item: ActionBarItem];
 }>();
+
+type RefTarget = Element | ComponentPublicInstance | null;
+const subTriggers = new Map<string, HTMLElement | ComponentPublicInstance>();
+const subContents = new Map<string, HTMLElement | ComponentPublicInstance>();
+
+function setSubTriggerRef(id: string, el: RefTarget): void {
+    if (el && (el instanceof HTMLElement || '$el' in el)) {
+        subTriggers.set(id, el);
+    } else {
+        subTriggers.delete(id);
+    }
+}
+
+function setSubContentRef(id: string, el: RefTarget): void {
+    if (el && (el instanceof HTMLElement || '$el' in el)) {
+        subContents.set(id, el);
+    } else {
+        subContents.delete(id);
+    }
+}
+
+function onSubOutside(id: string, event: { detail: { originalEvent: Event }; preventDefault: () => void }): void {
+    preventShadowOutsideDismiss(
+        () => subTriggers.get(id),
+        () => subContents.get(id),
+    )(event);
+}
 </script>

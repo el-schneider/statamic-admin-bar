@@ -16,10 +16,12 @@
 
         <DropdownMenuPortal>
             <DropdownMenuContent
+                ref="userContentRef"
                 align="end"
                 :side-offset="6"
                 class="ab-panel min-w-[230px]"
                 @pointer-down-outside="onUserOutside"
+                @focus-outside="onUserOutside"
             >
                 <div class="flex flex-col gap-2 px-2 py-2">
                     <div class="flex items-center gap-2">
@@ -99,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { preventTriggerOutsideDismiss } from '@/lib/outside';
+import { preventShadowOutsideDismiss } from '@/lib/outside';
 import type { BarLabels, UserPayload } from '@/types';
 import {
     AvatarFallback,
@@ -122,5 +124,6 @@ defineProps<{
 }>();
 
 const userTriggerRef = ref();
-const onUserOutside = preventTriggerOutsideDismiss(userTriggerRef);
+const userContentRef = ref();
+const onUserOutside = preventShadowOutsideDismiss(userTriggerRef, userContentRef);
 </script>

@@ -56,10 +56,12 @@
 
             <PopoverPortal>
                 <PopoverContent
+                    ref="switcherContentRef"
                     align="end"
                     :side-offset="6"
                     class="ab-panel min-w-[300px]"
                     @pointer-down-outside="onSwitcherOutside"
+                    @focus-outside="onSwitcherOutside"
                 >
                     <div class="px-2 py-1">
                         <div class="text-xs font-semibold uppercase tracking-wider text-ab-muted">
@@ -135,7 +137,7 @@
 
 <script setup lang="ts">
 import { extractErrorMessage, requestJson } from '@/lib/http';
-import { preventTriggerOutsideDismiss } from '@/lib/outside';
+import { preventShadowOutsideDismiss } from '@/lib/outside';
 import { pushToast, queueDeferredToast } from '@/lib/toast';
 import type { ActionResponse, BarLabels, EntryPayload } from '@/types';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
@@ -149,7 +151,8 @@ const props = defineProps<{
 }>();
 
 const switcherTriggerRef = ref();
-const onSwitcherOutside = preventTriggerOutsideDismiss(switcherTriggerRef);
+const switcherContentRef = ref();
+const onSwitcherOutside = preventShadowOutsideDismiss(switcherTriggerRef, switcherContentRef);
 const toggling = ref(false);
 
 const current = computed(() => props.entry.localizations.find((loc) => loc.is_current));

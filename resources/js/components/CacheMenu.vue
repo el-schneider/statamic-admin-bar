@@ -38,10 +38,12 @@
 
         <PopoverPortal>
             <PopoverContent
+                ref="cacheContentRef"
                 align="end"
                 :side-offset="6"
                 class="ab-panel min-w-[295px]"
                 @pointer-down-outside="onCacheOutside"
+                @focus-outside="onCacheOutside"
             >
                 <!-- Section 1: Current URL Static Cache -->
                 <template v-if="cache.static_enabled && cache.clear_page_url">
@@ -132,7 +134,7 @@
 
 <script setup lang="ts">
 import { currentPageUrl, extractErrorMessage, requestJson } from '@/lib/http';
-import { preventTriggerOutsideDismiss } from '@/lib/outside';
+import { preventShadowOutsideDismiss } from '@/lib/outside';
 import { pushToast, queueDeferredToast } from '@/lib/toast';
 import type { ActionResponse, BarLabels, CacheMenuItem, CachePayload, FormattedCacheStats } from '@/types';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
@@ -145,7 +147,8 @@ const props = defineProps<{
 }>();
 
 const cacheTriggerRef = ref();
-const onCacheOutside = preventTriggerOutsideDismiss(cacheTriggerRef);
+const cacheContentRef = ref();
+const onCacheOutside = preventShadowOutsideDismiss(cacheTriggerRef, cacheContentRef);
 
 const stats = ref<FormattedCacheStats | null>(null);
 const busy = ref<string | null>(null);

@@ -8,10 +8,12 @@
 
         <DropdownMenuPortal>
             <DropdownMenuContent
+                ref="contentRef"
                 :align="align"
                 :side-offset="6"
                 class="ab-panel"
-                @pointer-down-outside="onPointerDownOutside"
+                @pointer-down-outside="onOutside"
+                @focus-outside="onOutside"
             >
                 <MenuTree :items="item.items" :busy-id="busyId" @action="$emit('action', $event)" />
             </DropdownMenuContent>
@@ -84,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { preventTriggerOutsideDismiss } from '@/lib/outside';
+import { preventShadowOutsideDismiss } from '@/lib/outside';
 import type { ActionBarItem, MenuItem } from '@/types';
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { ref } from 'vue';
@@ -108,5 +110,6 @@ defineEmits<{
 }>();
 
 const triggerRef = ref();
-const onPointerDownOutside = preventTriggerOutsideDismiss(triggerRef);
+const contentRef = ref();
+const onOutside = preventShadowOutsideDismiss(triggerRef, contentRef);
 </script>
