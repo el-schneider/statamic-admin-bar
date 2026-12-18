@@ -23,8 +23,6 @@ abstract class Item
 
     protected ?string $after = null;
 
-    protected ?string $class = null;
-
     /** @var list<array{ability: string|Closure(Context): bool, arguments: mixed}> */
     protected array $abilities = [];
 
@@ -109,13 +107,6 @@ abstract class Item
     public function getAfter(): ?string
     {
         return $this->after;
-    }
-
-    public function class(?string $class): static
-    {
-        $this->class = $class;
-
-        return $this;
     }
 
     /**

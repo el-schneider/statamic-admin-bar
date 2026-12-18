@@ -136,7 +136,6 @@ final class ActionItem extends Item
             'reload' => $this->reload,
             'confirm' => $this->confirm,
             'variant' => $this->variant,
-            'class' => $this->class,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

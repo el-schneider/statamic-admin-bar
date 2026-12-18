@@ -302,7 +302,7 @@ final class BuiltInItems
                     'url' => cp_route('logout'),
                     'icon' => 'log-out',
                     'new_tab' => false,
-                    'class' => 'destructive',
+                    'variant' => 'destructive',
                 ],
             ],
         ];

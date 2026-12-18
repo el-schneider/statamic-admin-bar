@@ -20,6 +20,8 @@ final class GroupItem extends Item
 
     private ?bool $newTab = null;
 
+    private string $variant = 'default';
+
     /**
      * @param  Closure(Group): void  $callback
      */
@@ -62,6 +64,13 @@ final class GroupItem extends Item
     public function newTab(bool $newTab = true): self
     {
         $this->newTab = $newTab;
+
+        return $this;
+    }
+
+    public function variant(string $variant): self
+    {
+        $this->variant = $variant;
 
         return $this;
     }
@@ -167,7 +176,7 @@ final class GroupItem extends Item
             'icon' => $this->icon,
             'url' => $hasUrl ? $this->url : null,
             'new_tab' => $hasUrl ? $newTab : null,
-            'class' => $this->class,
+            'variant' => $this->variant,
             'items' => $resolved,
         ], static fn (mixed $value): bool => $value !== null);
     }

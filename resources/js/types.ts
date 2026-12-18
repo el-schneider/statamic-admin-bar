@@ -1,4 +1,5 @@
 export type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'outline';
+export type ItemVariant = 'default' | 'destructive';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface LinkBarItem {
@@ -10,7 +11,7 @@ export interface LinkBarItem {
     new_tab?: boolean;
     badge?: string;
     badge_variant?: BadgeVariant;
-    class?: string;
+    variant?: ItemVariant;
 }
 
 export interface ActionBarItem {
@@ -22,8 +23,7 @@ export interface ActionBarItem {
     icon?: string;
     reload?: boolean;
     confirm?: string;
-    variant?: 'default' | 'destructive';
-    class?: string;
+    variant?: ItemVariant;
 }
 
 export interface BadgeBarItem {
@@ -35,7 +35,6 @@ export interface BadgeBarItem {
     url?: string;
     new_tab?: boolean;
     title?: string;
-    class?: string;
 }
 
 export interface DividerBarItem {
@@ -50,7 +49,7 @@ export interface GroupBarItem {
     icon?: string;
     url?: string;
     new_tab?: boolean;
-    class?: string;
+    variant?: ItemVariant;
     items: MenuItem[];
 }
 

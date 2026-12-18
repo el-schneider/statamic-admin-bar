@@ -1,6 +1,13 @@
 <template>
     <DropdownMenuRoot v-if="item.type === 'group' && item.items.length > 0" :modal="false">
-        <DropdownMenuTrigger ref="triggerRef" :title="item.label" class="ab-trigger">
+        <DropdownMenuTrigger
+            ref="triggerRef"
+            :title="item.label"
+            :class="[
+                'ab-trigger',
+                item.variant === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg',
+            ]"
+        >
             <BarIcon v-if="item.icon" :name="item.icon" />
             <span :class="item.icon ? 'sr-only sm:not-sr-only' : ''">{{ item.label }}</span>
             <BarIcon name="chevron-down" size="xs" class="text-ab-muted" />
@@ -26,7 +33,10 @@
         :target="item.new_tab ? '_blank' : undefined"
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
         :title="item.label"
-        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg']"
+        :class="[
+            'ab-trigger',
+            item.variant === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg',
+        ]"
     >
         <BarIcon v-if="item.icon" :name="item.icon" />
         <span :class="item.icon ? 'sr-only sm:not-sr-only' : ''">{{ item.label }}</span>
@@ -39,7 +49,10 @@
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
         :title="item.label"
         :aria-label="item.id === 'home' ? item.label : undefined"
-        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg']"
+        :class="[
+            'ab-trigger',
+            item.variant === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg',
+        ]"
     >
         <BarIcon v-if="item.icon" :name="item.icon" />
         <span v-if="item.id !== 'home'" :class="item.icon ? 'sr-only sm:not-sr-only' : ''">{{ item.label }}</span>

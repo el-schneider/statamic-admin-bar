@@ -81,7 +81,7 @@
                     as-child
                     :class="[
                         'ab-menu-item',
-                        item.class === 'destructive'
+                        item.variant === 'destructive'
                             ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
                             : 'text-ab-fg',
                     ]"

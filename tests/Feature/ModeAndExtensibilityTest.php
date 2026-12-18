@@ -208,3 +208,35 @@ it('registers a dedicated Admin Bar tab in Statamic preferences without renaming
             'admin_bar_custom_links',
         );
 });
+
+it('serializes typed variant across links, actions, groups, and user logout without leaking class', function (): void {
+    AdminBar::extend(function (Bar $bar): void {
+        $bar->link('danger-link', 'Danger Link')
+            ->url('/danger')
+            ->variant('destructive');
+
+        $bar->action('danger-action', 'Danger Action')
+            ->handle(fn (): string => 'ok')
+            ->variant('destructive');
+
+        $bar->group('danger-group', 'Danger Group', function (Group $group): void {
+            $group->link('child', 'Child')->url('/child');
+        })->variant('destructive');
+    });
+
+    $response = $this->actingAs(superUser())
+        ->getJson('/!/statamic-admin-bar?url=http://localhost/')
+        ->assertOk();
+
+    $start = collect($response->json('items.start'))->keyBy('id');
+    $logout = collect($response->json('user.items'))->firstWhere('id', 'user.logout');
+
+    expect($start->get('danger-link')['variant'])->toBe('destructive')
+        ->and($start->get('danger-link'))->not->toHaveKey('class')
+        ->and($start->get('danger-action')['variant'])->toBe('destructive')
+        ->and($start->get('danger-action'))->not->toHaveKey('class')
+        ->and($start->get('danger-group')['variant'])->toBe('destructive')
+        ->and($start->get('danger-group'))->not->toHaveKey('class')
+        ->and($logout['variant'])->toBe('destructive')
+        ->and($logout)->not->toHaveKey('class');
+});

@@ -68,7 +68,6 @@ final class BadgeItem extends Item
             'url' => $hasUrl ? $this->url : null,
             'new_tab' => $hasUrl ? $newTab : null,
             'title' => $this->title,
-            'class' => $this->class,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

@@ -5,7 +5,12 @@
         <DropdownMenuSub v-else-if="item.type === 'group' && item.items.length > 0">
             <DropdownMenuSubTrigger
                 :ref="(el) => setSubTriggerRef(item.id, el)"
-                class="ab-menu-item text-ab-fg data-[state=open]:bg-ab-surface-hover"
+                :class="[
+                    'ab-menu-item data-[state=open]:bg-ab-surface-hover',
+                    item.variant === 'destructive'
+                        ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
+                        : 'text-ab-fg',
+                ]"
             >
                 <BarIcon v-if="item.icon" :name="item.icon" />
                 <span class="truncate">{{ item.label }}</span>
@@ -30,7 +35,7 @@
             as-child
             :class="[
                 'ab-menu-item',
-                item.class === 'destructive'
+                item.variant === 'destructive'
                     ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
                     : 'text-ab-fg',
             ]"
@@ -50,7 +55,7 @@
             as-child
             :class="[
                 'ab-menu-item',
-                item.class === 'destructive'
+                item.variant === 'destructive'
                     ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
                     : 'text-ab-fg',
             ]"

@@ -16,6 +16,8 @@ final class LinkItem extends Item
 
     private string $badgeVariant = 'outline';
 
+    private string $variant = 'default';
+
     public function url(?string $url): self
     {
         $this->url = $url;
@@ -45,6 +47,13 @@ final class LinkItem extends Item
         return $this;
     }
 
+    public function variant(string $variant): self
+    {
+        $this->variant = $variant;
+
+        return $this;
+    }
+
     /**
      * @return array<string, mixed>|null
      */
@@ -65,7 +74,7 @@ final class LinkItem extends Item
             'new_tab' => $newTab,
             'badge' => $this->badge,
             'badge_variant' => $this->badge !== null ? $this->badgeVariant : null,
-            'class' => $this->class,
+            'variant' => $this->variant,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }
