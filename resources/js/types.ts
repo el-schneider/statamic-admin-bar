@@ -126,11 +126,17 @@ export interface BarLabels {
     edit: string;
     publish: string;
     switch_site: string;
+    localizations: string;
+    localizations_hint: string;
+    this_page: string;
+    site_caches: string;
     roles: string;
     groups: string;
     super_admin: string;
     clear_current_page: string;
+    clear_current_page_hint: string;
     clear_page_short: string;
+    clear_all_caches: string;
     clear_all_type: string;
     hide_bar: string;
     show_bar: string;

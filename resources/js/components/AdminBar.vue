@@ -47,42 +47,64 @@
             >
                 <!-- Start Section -->
                 <div class="flex min-w-0 items-center gap-0.5 overflow-x-auto">
-                    <BarItem
-                        v-for="item in data.items.start"
-                        :key="item.id"
-                        :item="item"
-                        :busy-id="busyActionId"
-                        align="start"
-                        @action="runAction"
-                    />
+                    <template v-for="(item, index) in data.items.start" :key="item.id">
+                        <BarItem :item="item" :busy-id="busyActionId" align="start" @action="runAction" />
+                        <span
+                            v-if="item.id === 'home' && index < data.items.start.length - 1"
+                            class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                            aria-hidden="true"
+                        />
+                    </template>
                 </div>
 
-                <!-- End Section -->
+                <!-- End Section: Page | Cache | Meta | Account & Bar -->
                 <div class="ms-auto flex shrink-0 items-center gap-1">
                     <EntryActions v-if="data.entry" :entry="data.entry" :labels="data.labels" />
 
-                    <CacheMenu v-if="data.cache" :cache="data.cache" :labels="data.labels" />
-
-                    <BarItem
-                        v-for="item in data.items.end"
-                        :key="item.id"
-                        :item="item"
-                        :busy-id="busyActionId"
-                        align="end"
-                        @action="runAction"
+                    <span
+                        v-if="data.entry && (data.cache || data.items.end.length > 0 || data.user)"
+                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                        aria-hidden="true"
                     />
 
-                    <UserMenu v-if="data.user" :user="data.user" :labels="data.labels" />
+                    <CacheMenu v-if="data.cache" :cache="data.cache" :labels="data.labels" />
 
-                    <button
-                        type="button"
-                        :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
-                        :aria-label="data.labels.hide_bar"
-                        class="ab-trigger w-[24px] justify-center px-0 text-ab-muted hover:text-ab-fg"
-                        @click="toggleCollapsed(true)"
-                    >
-                        <BarIcon name="panel-top-close" />
-                    </button>
+                    <span
+                        v-if="data.cache && (data.items.end.length > 0 || data.user)"
+                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                        aria-hidden="true"
+                    />
+
+                    <div v-if="data.items.end.length > 0" class="flex items-center gap-1">
+                        <BarItem
+                            v-for="item in data.items.end"
+                            :key="item.id"
+                            :item="item"
+                            :busy-id="busyActionId"
+                            align="end"
+                            @action="runAction"
+                        />
+                    </div>
+
+                    <span
+                        v-if="data.items.end.length > 0"
+                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
+                        aria-hidden="true"
+                    />
+
+                    <div class="flex items-center gap-0.5">
+                        <UserMenu v-if="data.user" :user="data.user" :labels="data.labels" />
+
+                        <button
+                            type="button"
+                            :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
+                            :aria-label="data.labels.hide_bar"
+                            class="ab-trigger w-[24px] justify-center px-0 text-ab-muted hover:text-ab-fg"
+                            @click="toggleCollapsed(true)"
+                        >
+                            <BarIcon name="panel-top-close" />
+                        </button>
+                    </div>
                 </div>
             </nav>
 

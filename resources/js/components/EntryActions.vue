@@ -1,28 +1,56 @@
 <template>
-    <div class="flex items-center gap-1">
-        <!-- Edit current entry or term -->
+    <div class="flex items-center gap-1.5">
+        <!-- 1. Primary Action: Edit current entry or term -->
         <a
             v-if="entry.show_edit && current?.edit_url"
             :href="current.edit_url"
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="ab-trigger-bordered"
+            class="inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-2 text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
         >
             <BarIcon name="pencil" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
-        <!-- Multi-site Switcher -->
+        <!-- 2. Entry Publish Toggle & Status (paired directly with Edit) -->
+        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1">
+            <SwitchRoot
+                :model-value="localPublished"
+                :disabled="toggling"
+                :aria-label="labels.publish"
+                :title="`${labels.publish}: ${current.localized_status ?? ''}`"
+                class="relative inline-flex h-[16px] w-[28px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
+                @update:model-value="handleToggle"
+            >
+                <SwitchThumb
+                    class="pointer-events-none block h-[12px] w-[12px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[13px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[13px]"
+                />
+            </SwitchRoot>
+            <StatusPill
+                v-if="current.status"
+                class="hidden md:inline-flex"
+                :status="current.status"
+                :label="current.localized_status"
+            />
+        </div>
+        <StatusPill
+            v-else-if="current?.status"
+            class="hidden md:inline-flex"
+            :status="current.status"
+            :label="current.localized_status"
+        />
+
+        <!-- 3. Multi-site Localizations Switcher -->
         <PopoverRoot v-if="entry.show_site_switcher">
             <PopoverTrigger
                 ref="switcherTriggerRef"
-                :title="labels.switch_site"
+                :title="`${labels.localizations} — ${labels.localizations_hint}`"
                 :aria-label="labels.switch_site"
                 class="ab-trigger-bordered"
             >
                 <BarIcon name="globe" />
-                <span class="text-xs font-semibold uppercase tracking-wide">
+                <span class="text-[11px] font-semibold uppercase tracking-wide">
                     {{ entry.short_site_label ?? entry.short_locale }}
                 </span>
                 <BarIcon name="chevron-down" size="xs" class="text-ab-muted" />
@@ -32,9 +60,18 @@
                 <PopoverContent
                     align="end"
                     :side-offset="6"
-                    class="ab-panel min-w-[290px]"
+                    class="ab-panel min-w-[300px]"
                     @pointer-down-outside="onSwitcherOutside"
                 >
+                    <div class="px-2 pt-1 pb-1.5">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-ab-muted">
+                            {{ labels.localizations }}
+                        </div>
+                        <div class="text-xs text-ab-muted">{{ labels.localizations_hint }}</div>
+                    </div>
+
+                    <div class="mb-1 h-px bg-ab-border" />
+
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_52px] items-center gap-x-2.5 gap-y-0.5">
                         <template v-for="loc in entry.localizations" :key="loc.site_handle">
                             <div
@@ -96,34 +133,6 @@
                 </PopoverContent>
             </PopoverPortal>
         </PopoverRoot>
-
-        <!-- Publish Toggle -->
-        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1 ps-0.5">
-            <SwitchRoot
-                :model-value="localPublished"
-                :disabled="toggling"
-                :aria-label="labels.publish"
-                :title="`${labels.publish}: ${current.localized_status ?? ''}`"
-                class="relative inline-flex h-[16px] w-[28px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
-                @update:model-value="handleToggle"
-            >
-                <SwitchThumb
-                    class="pointer-events-none block h-[12px] w-[12px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[13px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[13px]"
-                />
-            </SwitchRoot>
-            <StatusPill
-                v-if="current.status"
-                class="hidden md:inline-flex"
-                :status="current.status"
-                :label="current.localized_status"
-            />
-        </div>
-        <StatusPill
-            v-else-if="current?.status"
-            class="hidden md:inline-flex"
-            :status="current.status"
-            :label="current.localized_status"
-        />
     </div>
 </template>
 
