@@ -7,9 +7,9 @@
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[11px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+            class="inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
         >
-            <BarIcon name="pencil" size="xs" class="h-[11px] w-[11px]" />
+            <BarIcon name="pencil" size="xs" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
@@ -22,7 +22,7 @@
             :disabled="toggling"
             :title="`${publishStatusLabel} — ${localPublished ? labels.click_to_unpublish : labels.click_to_publish}`"
             :class="[
-                'inline-flex h-[20px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[11px] leading-none font-medium whitespace-nowrap transition-[filter,opacity] outline-none select-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
+                'inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[12px] leading-none font-medium whitespace-nowrap transition-[filter,opacity] outline-none select-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
                 localPublished
                     ? 'border-ab-success-dot/25 bg-ab-success-bg text-ab-success-fg'
                     : 'border-ab-warning-dot/30 bg-ab-warning-bg text-ab-warning-fg',

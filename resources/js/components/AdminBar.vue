@@ -7,7 +7,7 @@
                 type="button"
                 :title="`${showBarLabel} (Alt+Shift+A)`"
                 :aria-label="showBarLabel"
-                class="fixed top-1 end-1.5 z-20 inline-flex h-[24px] w-[24px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                class="fixed top-[5px] end-1.5 z-20 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                 @click="toggleCollapsed(false)"
             >
                 <BarIcon name="panel-top-open" />
@@ -99,7 +99,7 @@
                             type="button"
                             :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
                             :aria-label="data.labels.hide_bar"
-                            class="ab-trigger w-[24px] justify-center px-0 text-ab-muted hover:text-ab-fg"
+                            class="ab-trigger w-[22px] justify-center px-0 text-ab-muted hover:text-ab-fg"
                             @click="toggleCollapsed(true)"
                         >
                             <BarIcon name="panel-top-close" />

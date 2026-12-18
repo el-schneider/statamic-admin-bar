@@ -3,7 +3,7 @@
         <!-- Joined split button when static caching is active: left clears only this URL, right opens all caches -->
         <div
             v-if="cache.static_enabled && cache.clear_page_url"
-            class="inline-flex h-[24px] items-stretch overflow-hidden rounded-sm border border-ab-border"
+            class="inline-flex h-[22px] items-stretch overflow-hidden rounded-sm border border-ab-border"
         >
             <button
                 type="button"

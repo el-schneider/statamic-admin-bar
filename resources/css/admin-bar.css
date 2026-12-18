@@ -87,11 +87,11 @@
 
 @layer components {
     .ab-trigger {
-        @apply inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-sm px-1.5 text-[12px] leading-none font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover;
+        @apply inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm px-1.5 text-[12px] leading-none font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover;
     }
 
     .ab-trigger-bordered {
-        @apply inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-1.5 text-[12px] leading-none font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50 data-[state=open]:bg-ab-surface-hover;
+        @apply inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-1.5 text-[12px] leading-none font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50 data-[state=open]:bg-ab-surface-hover;
     }
 
     .ab-panel {

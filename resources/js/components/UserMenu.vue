@@ -4,7 +4,7 @@
             ref="userTriggerRef"
             :title="user.name"
             :aria-label="user.name"
-            class="ab-trigger w-[24px] justify-center px-0"
+            class="ab-trigger w-[22px] justify-center px-0"
         >
             <AvatarRoot
                 class="inline-flex h-[18px] w-[18px] items-center justify-center overflow-hidden rounded-full border border-ab-border bg-ab-surface-hover text-[10px] font-semibold"
