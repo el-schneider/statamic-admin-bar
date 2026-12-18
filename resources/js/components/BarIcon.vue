@@ -11,6 +11,7 @@
 <script lang="ts">
 import {
     ArrowLeftRight,
+    BrushCleaning,
     ChartColumn,
     ChevronDown,
     ChevronRight,
@@ -31,7 +32,6 @@ import {
     PanelTopOpen,
     Pencil,
     RefreshCw,
-    RotateCcw,
     Settings,
     Tag,
     Tags,
@@ -45,6 +45,7 @@ import type { Component } from 'vue';
 
 const ICONS: Record<string, Component> = {
     'arrow-left-right': ArrowLeftRight,
+    'brush-cleaning': BrushCleaning,
     chart: ChartColumn,
     'chevron-down': ChevronDown,
     'chevron-right': ChevronRight,
@@ -65,7 +66,6 @@ const ICONS: Record<string, Component> = {
     pencil: Pencil,
     'plus-circle': CirclePlus,
     'refresh-cw': RefreshCw,
-    'rotate-ccw': RotateCcw,
     settings: Settings,
     tag: Tag,
     tags: Tags,

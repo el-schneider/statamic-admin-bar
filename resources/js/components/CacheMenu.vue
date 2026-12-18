@@ -13,7 +13,7 @@
                 @click="clearCurrentPage"
             >
                 <BarIcon
-                    :name="busy === 'static-page' ? 'loader' : 'rotate-ccw'"
+                    :name="busy === 'static-page' ? 'loader' : 'brush-cleaning'"
                     :class="busy === 'static-page' ? 'animate-spin' : ''"
                 />
                 <span class="sr-only lg:not-sr-only">{{ labels.clear_url_cache }}</span>
@@ -57,7 +57,7 @@
                     >
                         <span class="flex min-w-0 items-start gap-2">
                             <BarIcon
-                                :name="busy === 'static-page' ? 'loader' : 'rotate-ccw'"
+                                :name="busy === 'static-page' ? 'loader' : 'brush-cleaning'"
                                 :class="['mt-0.5 text-ab-fg', busy === 'static-page' ? 'animate-spin' : '']"
                             />
                             <span class="min-w-0">
