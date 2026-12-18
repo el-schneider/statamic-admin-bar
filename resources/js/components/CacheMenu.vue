@@ -41,47 +41,10 @@
                 ref="cacheContentRef"
                 align="end"
                 :side-offset="6"
-                class="ab-panel min-w-[295px]"
+                class="ab-panel min-w-[270px]"
                 @pointer-down-outside="onCacheOutside"
                 @focus-outside="onCacheOutside"
             >
-                <!-- Section 1: Current URL Static Cache -->
-                <template v-if="cache.static_enabled && cache.clear_page_url">
-                    <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-ab-muted">
-                        {{ labels.current_url }}
-                    </div>
-
-                    <button
-                        type="button"
-                        :disabled="busy !== null"
-                        class="flex w-full cursor-pointer items-start justify-between gap-2 rounded-sm px-2 py-1.5 text-start transition-colors hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
-                        @click="clearCurrentPage"
-                    >
-                        <span class="flex min-w-0 items-start gap-2">
-                            <BarIcon
-                                :name="busy === 'static-page' ? 'loader' : 'trash-2'"
-                                :class="['mt-0.5 text-ab-fg', busy === 'static-page' ? 'animate-spin' : '']"
-                            />
-                            <span class="min-w-0">
-                                <span class="block text-sm font-medium text-ab-fg">{{ labels.clear_url_cache }}</span>
-                                <span class="block text-xs text-ab-muted">{{ labels.clear_url_cache_hint }}</span>
-                            </span>
-                        </span>
-                        <span
-                            class="mt-0.5 max-w-[100px] shrink-0 truncate rounded-sm border border-ab-border px-1.5 py-0.5 font-mono text-xs text-ab-muted"
-                        >
-                            {{ currentPath }}
-                        </span>
-                    </button>
-
-                    <div class="my-1 h-px bg-ab-border" />
-                </template>
-
-                <!-- Section 2: Entire Site Caches -->
-                <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-ab-muted">
-                    {{ labels.site_caches }}
-                </div>
-
                 <div
                     v-for="item in individualItems"
                     :key="item.id"

@@ -29,8 +29,6 @@ return [
     'localizations' => 'Localizations',
     'localizations_hint' => 'View or edit this content in another site',
     'create_localization' => 'Create',
-    'current_url' => 'Current URL',
-    'site_caches' => 'Site caches',
     'cache_options' => 'Cache options',
     'clear_url_cache' => 'Clear URL cache',
     'clear_url_cache_hint' => 'Removes only this URL from the static cache',

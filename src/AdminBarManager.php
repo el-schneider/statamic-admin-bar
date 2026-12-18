@@ -78,8 +78,6 @@ final class AdminBarManager
                 'localizations' => __('statamic-admin-bar::strings.localizations'),
                 'localizations_hint' => __('statamic-admin-bar::strings.localizations_hint'),
                 'create_localization' => __('statamic-admin-bar::strings.create_localization'),
-                'current_url' => __('statamic-admin-bar::strings.current_url'),
-                'site_caches' => __('statamic-admin-bar::strings.site_caches'),
                 'cache_options' => __('statamic-admin-bar::strings.cache_options'),
                 'roles' => __('Roles'),
                 'groups' => __('Groups'),
