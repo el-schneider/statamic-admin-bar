@@ -11,7 +11,6 @@
 <script lang="ts">
 import {
     ArrowLeftRight,
-    BrushCleaning,
     ChartColumn,
     ChevronDown,
     ChevronRight,
@@ -45,7 +44,6 @@ import type { Component } from 'vue';
 
 const ICONS: Record<string, Component> = {
     'arrow-left-right': ArrowLeftRight,
-    'brush-cleaning': BrushCleaning,
     chart: ChartColumn,
     'chevron-down': ChevronDown,
     'chevron-right': ChevronRight,

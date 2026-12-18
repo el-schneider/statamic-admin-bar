@@ -13,7 +13,7 @@
                 @click="clearCurrentPage"
             >
                 <BarIcon
-                    :name="busy === 'static-page' ? 'loader' : 'brush-cleaning'"
+                    :name="busy === 'static-page' ? 'loader' : 'trash-2'"
                     :class="busy === 'static-page' ? 'animate-spin' : ''"
                 />
                 <span class="sr-only lg:not-sr-only">{{ labels.clear_url_cache }}</span>
@@ -59,7 +59,7 @@
                     >
                         <span class="flex min-w-0 items-start gap-2">
                             <BarIcon
-                                :name="busy === 'static-page' ? 'loader' : 'brush-cleaning'"
+                                :name="busy === 'static-page' ? 'loader' : 'trash-2'"
                                 :class="['mt-0.5 text-ab-fg', busy === 'static-page' ? 'animate-spin' : '']"
                             />
                             <span class="min-w-0">
@@ -105,7 +105,11 @@
                         class="inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-2 text-xs font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
                         @click="runClear(item.id, item.url)"
                     >
-                        <BarIcon v-if="busy === item.id" name="loader" size="xs" class="animate-spin" />
+                        <BarIcon
+                            :name="busy === item.id ? 'loader' : 'trash-2'"
+                            size="2xs"
+                            :class="busy === item.id ? 'animate-spin' : ''"
+                        />
                         <span>{{ labels.clear }}</span>
                     </button>
                 </div>
