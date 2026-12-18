@@ -1,23 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace ElSchneider\StatamicAdminBar\Listeners;
 
-use ElSchneider\StatamicAdminBar\Http\Controllers\AccessController;
+use ElSchneider\StatamicAdminBar\Access;
 use Illuminate\Auth\Events\Login;
 
-class LoginListener
+final class LoginListener
 {
-    protected AccessController $accessController;
-
-    public function __construct(AccessController $accessController)
-    {
-        $this->accessController = $accessController;
-    }
+    public function __construct(private readonly Access $access) {}
 
     public function handle(Login $event): void
     {
-        if ($this->accessController->canViewAdminBar()) {
-            cookie()->queue('has_had_admin_bar_access', true, 60 * 24 * 7); // 7 days
+        if ($this->access->canView($event->user)) {
+            $this->access->queueHintCookie();
         }
     }
 }
