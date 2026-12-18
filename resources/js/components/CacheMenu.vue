@@ -1,97 +1,182 @@
 <template>
-    <DropdownMenu v-if="cache" id="admin-bar__cache">
-        <DropdownMenuTrigger as-child class="@4xl:w-auto @4xl:px-2" @mouseenter="fetchStats">
-            <Button variant="outline" size="icon" class="h-7 w-7">
-                <Icon :icon="cache.icon" />
-                <span class="hidden @4xl:inline">{{ cache.name }}</span>
-            </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center">
-            <DropdownMenuItem v-for="item in cache.items" :key="item.name">
-                <div class="flex items-center gap-1">
-                    <Icon v-if="item.icon" :icon="item.icon" class="mr-1 h-4 w-4" />
-                    <div>
-                        <div>{{ item.name }}</div>
-                        <div v-if="stats" class="text-xs text-muted-foreground">
-                            <template v-if="item.url.includes('stache')">
-                                {{ stats.stache }}
-                            </template>
-                            <template v-else-if="item.url.includes('static')">
-                                {{ stats.static }}
-                            </template>
-                            <template v-else-if="item.url.includes('image')">
-                                {{ stats.images }}
-                            </template>
-                            <template v-else-if="item.url.includes('application')">
-                                {{ stats.cache }}
-                            </template>
+    <div class="flex items-center gap-1">
+        <!-- Quick 1-click per-route static cache clear -->
+        <button
+            v-if="cache.static_enabled && cache.clear_page_url"
+            type="button"
+            :disabled="busy !== null"
+            :title="cache.clear_page_label"
+            :aria-label="cache.clear_page_label"
+            class="inline-flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-sm border border-ab-border text-ab-fg transition-colors hover:bg-ab-surface-hover disabled:cursor-wait disabled:opacity-50"
+            @click="clearCurrentPage"
+        >
+            <BarIcon
+                :name="busy === 'static-page' ? 'loader' : 'refresh-cw'"
+                :class="busy === 'static-page' ? 'animate-spin' : ''"
+            />
+        </button>
+
+        <!-- Full Cache Dropdown -->
+        <DropdownMenuRoot @update:open="handleOpen">
+            <DropdownMenuTrigger
+                :title="cache.label"
+                :aria-label="cache.label"
+                class="inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-sm border border-ab-border px-2 text-sm font-medium text-ab-fg transition-colors outline-none hover:bg-ab-surface-hover data-[state=open]:bg-ab-surface-hover"
+            >
+                <BarIcon name="trash-2" />
+                <span class="hidden lg:inline">{{ cache.label }}</span>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuPortal :to="portalTarget">
+                <DropdownMenuContent
+                    align="end"
+                    :side-offset="6"
+                    class="z-[100000] min-w-[270px] rounded-md border border-ab-border bg-ab-surface p-1 text-ab-fg shadow-lg outline-none"
+                >
+                    <div
+                        v-for="item in cache.items"
+                        :key="item.id"
+                        class="flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-ab-surface-hover"
+                    >
+                        <div class="flex min-w-0 items-center gap-2">
+                            <BarIcon :name="item.icon" class="text-ab-muted" />
+                            <div class="min-w-0">
+                                <div class="truncate font-medium">{{ item.label }}</div>
+                                <div v-if="statFor(item.type)" class="truncate text-xs text-ab-muted">
+                                    {{ statFor(item.type) }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-1">
+                            <button
+                                v-if="item.supports_current_page"
+                                type="button"
+                                :disabled="busy !== null"
+                                :title="labels.clear_current_page"
+                                :aria-label="labels.clear_current_page"
+                                class="inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-1.5 text-xs font-medium text-ab-fg transition-colors hover:bg-ab-bg disabled:opacity-50"
+                                @click="clearCurrentPage"
+                            >
+                                <BarIcon name="refresh-cw" size="xs" />
+                                <span>{{ labels.clear_current_page }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="busy !== null"
+                                :title="`${labels.clear_all_type}: ${item.label}`"
+                                :aria-label="`${labels.clear_all_type}: ${item.label}`"
+                                class="inline-flex h-[24px] w-[24px] cursor-pointer items-center justify-center rounded-sm border border-ab-border text-ab-danger-fg transition-colors hover:bg-ab-danger-bg disabled:opacity-50"
+                                @click="clearCache(item)"
+                            >
+                                <BarIcon
+                                    :name="busy === item.id ? 'loader' : 'trash-2'"
+                                    size="xs"
+                                    :class="busy === item.id ? 'animate-spin' : ''"
+                                />
+                            </button>
                         </div>
                     </div>
-                </div>
-                <div class="ml-auto flex gap-1">
-                    <Button
-                        v-if="item.url.includes('static')"
-                        size="icon"
-                        variant="outline"
-                        @click="handleCacheAction({ ...item, current: true })"
-                    >
-                        <Icon icon="mdi:restore-from-trash" />
-                    </Button>
-                    <Button size="icon" variant="destructiveOutline" @click="handleCacheAction(item)">
-                        <Icon icon="mdi:trash" />
-                    </Button>
-                </div>
-            </DropdownMenuItem>
-        </DropdownMenuContent>
-    </DropdownMenu>
+                </DropdownMenuContent>
+            </DropdownMenuPortal>
+        </DropdownMenuRoot>
+    </div>
 </template>
 
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useDeferredToast } from '@/composables/useDeferredToast'
-import type { Cache, CacheItem, FormattedCacheStats } from '@/types/cache'
-import { Icon } from '@iconify/vue'
-import axios from 'axios'
-import { ref } from 'vue'
-
-const { addDeferredToast } = useDeferredToast()
+import { requestJson } from '@/lib/http';
+import { PORTAL_TARGET_KEY } from '@/lib/portal';
+import { pushToast, queueDeferredToast } from '@/lib/toast';
+import type { ActionResponse, BarLabels, CacheMenuItem, CachePayload, FormattedCacheStats } from '@/types';
+import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { inject, ref } from 'vue';
+import BarIcon from './BarIcon.vue';
 
 const props = defineProps<{
-    cache?: Cache
-}>()
+    cache: CachePayload;
+    labels: BarLabels;
+}>();
 
-const stats = ref<FormattedCacheStats | null>(null)
-const hasFetchedStats = ref(false)
+const portalTarget = inject(PORTAL_TARGET_KEY);
+const stats = ref<FormattedCacheStats | null>(null);
+const loadedStats = ref(false);
+const busy = ref<string | null>(null);
 
-const fetchStats = async () => {
-    if (!props.cache?.urls.stats || hasFetchedStats.value) return
+function statFor(type: CacheMenuItem['type']): string | null {
+    if (!stats.value) {
+        return null;
+    }
 
-    try {
-        const { data } = await axios.get<FormattedCacheStats>(props.cache.urls.stats)
-        stats.value = data
-        hasFetchedStats.value = true
-    } catch (error) {
-        console.error('Failed to fetch cache stats:', error)
+    switch (type) {
+        case 'stache':
+            return stats.value.stache;
+        case 'static':
+            return stats.value.static;
+        case 'image':
+            return stats.value.images;
+        case 'application':
+            return stats.value.cache;
+        default:
+            return null;
     }
 }
 
-const handleCacheAction = async (item: CacheItem) => {
+async function handleOpen(open: boolean): Promise<void> {
+    if (!open || loadedStats.value) {
+        return;
+    }
+
     try {
-        const { data } = await axios({
-            method: item.method.toLowerCase(),
-            url: item.url,
-            params: item.current ? { url: window.location.pathname } : undefined,
-        })
+        stats.value = await requestJson<FormattedCacheStats>(props.cache.stats_url);
+        loadedStats.value = true;
+    } catch {
+        // Ignore transient stats errors.
+    }
+}
 
-        addDeferredToast({
-            description: data.message,
-            variant: 'success',
-        })
+async function clearCurrentPage(): Promise<void> {
+    if (!props.cache.clear_page_url || busy.value !== null) {
+        return;
+    }
 
-        window.location.reload()
-    } catch (error) {
-        console.error('Failed to clear cache:', error)
+    busy.value = 'static-page';
+    try {
+        const currentUrl = window.location.href.split('#')[0];
+        const response = await requestJson<ActionResponse>(props.cache.clear_page_url, {
+            method: 'POST',
+            body: { url: currentUrl },
+        });
+
+        if (response.message) {
+            queueDeferredToast(response.message, 'success');
+        }
+
+        window.location.reload();
+    } catch {
+        pushToast('Failed to clear page cache.', 'error');
+        busy.value = null;
+    }
+}
+
+async function clearCache(item: CacheMenuItem): Promise<void> {
+    if (busy.value !== null) {
+        return;
+    }
+
+    busy.value = item.id;
+    try {
+        const response = await requestJson<ActionResponse>(item.url, {
+            method: 'POST',
+        });
+
+        if (response.message) {
+            queueDeferredToast(response.message, 'success');
+        }
+
+        window.location.reload();
+    } catch {
+        pushToast('Failed to clear cache.', 'error');
+        busy.value = null;
     }
 }
 </script>

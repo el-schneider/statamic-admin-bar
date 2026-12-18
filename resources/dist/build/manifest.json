@@ -1,23 +1,8 @@
 {
-  "resources/css/admin-bar.css": {
-    "file": "assets/admin-bar-BmAcUyzE.css",
-    "src": "resources/css/admin-bar.css",
-    "isEntry": true
-  },
-  "resources/fonts/FamiljenGrotesk-Regular.woff2": {
-    "file": "assets/FamiljenGrotesk-Regular-B-SnMBmh.woff2",
-    "src": "resources/fonts/FamiljenGrotesk-Regular.woff2"
-  },
   "resources/js/admin-bar.ts": {
-    "file": "assets/admin-bar-CtuMRQ9l.js",
+    "file": "assets/admin-bar-CfiCpnC0.js",
     "name": "admin-bar",
     "src": "resources/js/admin-bar.ts",
-    "isEntry": true,
-    "css": [
-      "assets/admin-bar-BmAcUyzE.css"
-    ],
-    "assets": [
-      "assets/FamiljenGrotesk-Regular-B-SnMBmh.woff2"
-    ]
+    "isEntry": true
   }
 }

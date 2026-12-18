@@ -1,60 +1,111 @@
-> ⚠️ This addon is currently in pre-release development and not ready for production use.
+# Statamic Admin Bar
 
-![Admin Bar](./ab_github.png)
+A frontend admin bar for Statamic 6. Jump to the active entry or term in the Control Panel, toggle publish status, switch sites, clear the static cache for the current page, and register custom links or server actions.
 
-# Statamic Admin Bar Addon
+## Requirements
 
-> Manage your Statamic content right from the frontend.
-
-## Overview
-
-The Statamic Admin Bar Addon provides an efficient way to navigate and manage your Statamic CMS content directly from your site's frontend.
-
-## Key Features
-
-- **Quick Access:** Instantly reach Statamic's collections, taxonomies, globals, and assets.
-- **Entry Actions:** Edit entries and toggle publish status with one click.
-- **Cache Control:** Clear the various caches from the admin bar.
-- **Multi-Site & Localization:** switch between multiple sites and localized content.
-- **Light & Dark Mode:** Automatically adapt to your preferred visual theme.
-- **Half/Full Measure Caching:** Fully compatible with different caching strategies.
-- **Role-Based Access Control:** give access to the admin bar to specific users or groups.
-- **Customization:** Customize the admin bar via Statamic's preferences.
+- PHP 8.3+
+- Statamic 6.14+
 
 ## Installation
-
-Install the Addon via Composer:
 
 ```bash
 composer require el-schneider/statamic-admin-bar
 ```
 
-Add the `admin_bar` tag to your layout, right after the opening `<body>` tag.
+The bar injects automatically after the opening `<body>` tag on frontend HTML responses. No template changes are required.
+
+If you prefer manual placement, set `'auto_inject' => false` in `config/statamic/admin-bar.php` and add the Antlers tag or Blade directive after `<body>`:
 
 ```antlers
 {{ admin_bar }}
 ```
 
-## How to use admin bar with fixed menu?
-
-For your convenience we provide a global CSS custom property `--admin-bar-height`. You can use this to offset other fixed navigations. It will only be set if the admin bar is visible.
-
-```css
-.your-fixed-nav {
-    top: var(--admin-bar-height, 0px);
-}
+```blade
+@adminBar
 ```
 
 ## Permissions
 
-The admin bar is only visible to users with the `access cp` and `view admin bar` permissions or super admins.
+Users see the bar when they have both `access cp` and `view admin bar` permissions (or are super admins). Cache actions require Statamic's `access cache utility` permission. Entry edit and publish actions respect collection policies (`edit` and `publish`).
 
-## Font License Information
+## Configuration
 
-This plugin includes the Familjen Grotesk font, which is licensed under the [SIL Open Font License, Version 1.1](http://scripts.sil.org/OFL).
+Publish the config file:
 
-For detailed information about the font license, please refer to the `OFL.txt` file included in this package.
+```bash
+php artisan vendor:publish --tag=statamic-admin-bar-config
+```
 
-### Acknowledgements
+By default the bar runs in `minimal` mode: Control Panel home, Edit, Publish toggle, Multi-site switcher, Cache menu (with 1-click per-route static cache clear), Environment badge, and User menu. Switch `'mode' => 'full'` in `config/statamic/admin-bar.php` (or in Control Panel Preferences under the **Admin Bar** tab) to include Collections, Taxonomies, Globals, and Assets dropdowns.
 
-We would like to extend our gratitude to the authors of the Familjen Grotesk font for their contributions, which allow us to utilize and modify this font in our plugin.
+Individual built-in modules can be toggled under `modules`: `home`, `navigation`, `edit`, `publish_toggle`, `site_switcher`, `cache`, `environment`, `user`.
+
+Non-technical editors and admins can also configure the bar per default, role, or user in the Control Panel under **Preferences -> Admin Bar**, including mode, theme (`system`, `light`, `dark`), short site label, and static custom links.
+
+## Fixed headers
+
+The bar sets `--admin-bar-height` on `:root` when visible. Offset fixed headers with:
+
+```css
+.site-header {
+    top: var(--admin-bar-height, 0px);
+}
+```
+
+## Static caching and SSG
+
+- Uncached sites emit zero bytes for visitors who cannot view the admin bar.
+- Half-measure and full-measure static caching emit a small cookie-gated boot script that checks for the `statamic_admin_bar=1` hint cookie (set on CP login, cleared on logout). Regular visitors download zero JS/CSS assets and trigger zero PHP requests.
+- Live Preview responses and `statamic:ssg:generate` builds skip injection completely.
+
+## Extending the admin bar
+
+Register custom links, dropdown groups, badges, HTTP actions, or inline PHP actions from any `AppServiceProvider` or addon `ServiceProvider`:
+
+```php
+use ElSchneider\StatamicAdminBar\Facades\AdminBar;
+use ElSchneider\StatamicAdminBar\Menu\Bar;
+use ElSchneider\StatamicAdminBar\Menu\Context;
+use ElSchneider\StatamicAdminBar\Menu\Group;
+
+AdminBar::extend(function (Bar $bar, Context $context): void {
+    // Page-aware link
+    $bar->link('analytics', 'Analytics')
+        ->url('https://plausible.io/example.com?page=' . urlencode($context->path))
+        ->icon('chart')
+        ->after('home')
+        ->can('view analytics');
+
+    // Inline server-side action (no custom route or controller required)
+    $bar->action('purge-cdn', 'Purge CDN')
+        ->handle(function (Context $context): string {
+            Cdn::purge($context->url);
+
+            return 'CDN cache purged for ' . $context->path;
+        })
+        ->can('access cache utility')
+        ->reload();
+
+    // Dropdown group with nested items and dividers
+    $bar->group('tools', 'Tools', function (Group $group): void {
+        $group->link('horizon', 'Horizon')->url('/horizon');
+        $group->divider();
+        $group->action('deploy', 'Deploy')->post(route('deploy.trigger'));
+    });
+
+    // Badge or indicator
+    $bar->badge('release', 'v1')->variant('outline')->section('end');
+
+    // Remove or modify built-in items by ID
+    $bar->remove('environment');
+});
+```
+
+`$context` provides `$user`, `$site`, `$url`, `$path`, `$content` (`Entry|LocalizedTerm|null`), `$context->entry()`, `$context->term()`, and `$request`.
+
+Built-in item IDs: `home`, `collections`, `taxonomies`, `globals`, `assets` (or `navigation` for all four), `edit`, `publish_toggle`, `site_switcher`, `cache`, `environment`, `user`.
+
+## License
+
+MIT. See [LICENSE.md](LICENSE.md).

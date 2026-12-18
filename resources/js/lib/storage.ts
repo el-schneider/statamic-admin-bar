@@ -1,0 +1,71 @@
+import type { ThemePreference } from '@/types';
+
+const HEIGHT_KEY = 'statamic-admin-bar-height';
+const THEME_KEY = 'statamic-admin-bar-theme';
+
+export function readStorage(key: string): string | null {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+export function writeStorage(key: string, value: string): void {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // Ignore storage errors in private mode or sandboxed iframes.
+    }
+}
+
+export function removeStorage(key: string): void {
+    try {
+        localStorage.removeItem(key);
+    } catch {
+        // Ignore storage errors.
+    }
+}
+
+export function saveHeight(height: string): void {
+    writeStorage(HEIGHT_KEY, height);
+    document.documentElement.style.setProperty('--admin-bar-height', height);
+}
+
+export function clearBarState(cookieName: string, cookieDomain?: string): void {
+    removeStorage(HEIGHT_KEY);
+    document.documentElement.style.removeProperty('--admin-bar-height');
+
+    const base = `${encodeURIComponent(cookieName)}=; path=/; max-age=0; SameSite=Lax`;
+    document.cookie = base;
+
+    if (cookieDomain) {
+        document.cookie = `${base}; domain=${cookieDomain}`;
+    }
+}
+
+export function resolveIsDark(theme: ThemePreference | null): boolean {
+    if (theme === 'dark') {
+        return true;
+    }
+
+    if (theme === 'light') {
+        return false;
+    }
+
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+export function saveThemePreference(theme: ThemePreference): void {
+    writeStorage(THEME_KEY, theme);
+}
+
+export function readThemePreference(): ThemePreference {
+    const stored = readStorage(THEME_KEY);
+
+    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+        return stored;
+    }
+
+    return 'system';
+}
