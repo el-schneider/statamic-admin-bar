@@ -43,6 +43,8 @@ Individual built-in modules can be toggled under `modules`: `home`, `navigation`
 
 Non-technical editors and admins can also configure the bar per default, role, or user in the Control Panel under **Preferences -> Admin Bar**, including mode, theme (`system`, `light`, `dark`), short site label, and static custom links.
 
+Editors can temporarily hide the bar for screenshots via the hide button on the right edge or by pressing `Alt+Shift+A`. Hidden state is saved in `localStorage` and can be restored from the small bottom-corner button or with `Alt+Shift+A`.
+
 ## Fixed headers
 
 The bar sets `--admin-bar-height` on `:root` when visible. Offset fixed headers with:

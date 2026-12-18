@@ -8,8 +8,8 @@
 
         <DropdownMenuPortal>
             <DropdownMenuContent
+                :align="align"
                 :side-offset="6"
-                :align-offset="-2"
                 class="ab-panel"
                 @pointer-down-outside="onPointerDownOutside"
             >
@@ -88,10 +88,16 @@ import BarIcon from './BarIcon.vue';
 import MenuTree from './MenuTree.vue';
 import StatusPill from './StatusPill.vue';
 
-defineProps<{
-    item: MenuItem;
-    busyId: string | null;
-}>();
+withDefaults(
+    defineProps<{
+        item: MenuItem;
+        busyId: string | null;
+        align?: 'start' | 'end';
+    }>(),
+    {
+        align: 'start',
+    },
+);
 
 defineEmits<{
     action: [item: ActionBarItem];

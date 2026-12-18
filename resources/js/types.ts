@@ -130,7 +130,10 @@ export interface BarLabels {
     groups: string;
     super_admin: string;
     clear_current_page: string;
+    clear_page_short: string;
     clear_all_type: string;
+    hide_bar: string;
+    show_bar: string;
     dismiss: string;
     action_failed: string;
     cache_clear_failed: string;

@@ -2,6 +2,7 @@ import type { ThemePreference } from '@/types';
 
 const HEIGHT_KEY = 'statamic-admin-bar-height';
 const THEME_KEY = 'statamic-admin-bar-theme';
+const COLLAPSED_KEY = 'statamic-admin-bar-collapsed';
 
 export function readStorage(key: string): string | null {
     try {
@@ -73,4 +74,17 @@ export function readThemePreference(): ThemePreference {
     }
 
     return 'system';
+}
+
+export function readCollapsed(): boolean {
+    return readStorage(COLLAPSED_KEY) === '1';
+}
+
+export function saveCollapsed(collapsed: boolean): void {
+    if (collapsed) {
+        writeStorage(COLLAPSED_KEY, '1');
+        document.documentElement.style.removeProperty('--admin-bar-height');
+    } else {
+        removeStorage(COLLAPSED_KEY);
+    }
 }

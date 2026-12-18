@@ -21,60 +21,77 @@
                 :aria-label="labels.switch_site"
                 class="ab-trigger-bordered"
             >
-                <BarIcon name="arrow-left-right" />
+                <BarIcon name="globe" />
                 <span class="text-xs font-semibold uppercase tracking-wide">
                     {{ entry.short_site_label ?? entry.short_locale }}
                 </span>
+                <BarIcon name="chevron-down" size="xs" class="text-ab-muted" />
             </PopoverTrigger>
 
             <PopoverPortal>
                 <PopoverContent
                     align="end"
                     :side-offset="6"
-                    class="ab-panel min-w-[260px]"
+                    class="ab-panel min-w-[290px]"
                     @pointer-down-outside="onSwitcherOutside"
                 >
-                    <div
-                        v-for="loc in entry.localizations"
-                        :key="loc.site_handle"
-                        :class="[
-                            'flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm',
-                            loc.is_current ? 'bg-ab-surface-hover font-medium' : '',
-                        ]"
-                    >
-                        <div class="flex min-w-0 items-center gap-1.5">
-                            <span class="truncate">{{ loc.site_name }}</span>
-                            <span
-                                class="rounded-sm border border-ab-border px-1 py-0.5 text-[10px] font-medium uppercase text-ab-muted"
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_52px] items-center gap-x-2.5 gap-y-0.5">
+                        <template v-for="loc in entry.localizations" :key="loc.site_handle">
+                            <div
+                                :class="[
+                                    'col-span-4 grid grid-cols-subgrid items-center rounded-sm px-2 py-1.5 text-sm transition-colors',
+                                    loc.is_current ? 'bg-ab-surface-hover font-medium' : 'hover:bg-ab-surface-hover/60',
+                                ]"
                             >
-                                {{ loc.short_locale }}
-                            </span>
-                            <StatusPill v-if="loc.status" :status="loc.status" :label="loc.localized_status" />
-                        </div>
+                                <div class="flex min-w-0 items-center gap-1.5">
+                                    <span
+                                        :class="[
+                                            'h-1.5 w-1.5 shrink-0 rounded-full',
+                                            loc.is_current ? 'bg-ab-accent' : 'bg-transparent',
+                                        ]"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="truncate">{{ loc.site_name }}</span>
+                                </div>
 
-                        <div class="flex shrink-0 items-center gap-1">
-                            <a
-                                v-if="loc.url"
-                                :href="loc.url"
-                                :aria-current="loc.is_current ? 'page' : undefined"
-                                :title="labels.switch_site"
-                                :aria-label="`${labels.switch_site}: ${loc.site_name}`"
-                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
-                            >
-                                <BarIcon name="arrow-left-right" size="xs" />
-                            </a>
-                            <a
-                                v-if="loc.edit_url"
-                                :href="loc.edit_url"
-                                :target="entry.new_tab ? '_blank' : undefined"
-                                :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
-                                :title="labels.edit"
-                                :aria-label="`${labels.edit}: ${loc.site_name}`"
-                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
-                            >
-                                <BarIcon :name="loc.status === 'missing' ? 'plus-circle' : 'pencil'" size="xs" />
-                            </a>
-                        </div>
+                                <span
+                                    class="rounded-sm border border-ab-border px-1.5 py-0.5 text-center text-[10px] font-medium uppercase leading-none text-ab-muted"
+                                >
+                                    {{ loc.short_locale }}
+                                </span>
+
+                                <div class="flex justify-start">
+                                    <StatusPill v-if="loc.status" :status="loc.status" :label="loc.localized_status" />
+                                </div>
+
+                                <div class="flex items-center justify-end gap-1">
+                                    <a
+                                        v-if="loc.url && !loc.is_current"
+                                        :href="loc.url"
+                                        :title="`${labels.switch_site}: ${loc.site_name}`"
+                                        :aria-label="`${labels.switch_site}: ${loc.site_name}`"
+                                        class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                                    >
+                                        <BarIcon name="external-link" size="xs" />
+                                    </a>
+                                    <a
+                                        v-if="loc.edit_url"
+                                        :href="loc.edit_url"
+                                        :target="entry.new_tab ? '_blank' : undefined"
+                                        :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
+                                        :aria-current="loc.is_current ? 'page' : undefined"
+                                        :title="`${labels.edit}: ${loc.site_name}`"
+                                        :aria-label="`${labels.edit}: ${loc.site_name}`"
+                                        class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                                    >
+                                        <BarIcon
+                                            :name="loc.status === 'missing' ? 'plus-circle' : 'pencil'"
+                                            size="xs"
+                                        />
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </PopoverContent>
             </PopoverPortal>

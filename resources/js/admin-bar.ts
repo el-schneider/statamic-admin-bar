@@ -83,6 +83,7 @@ export function mountAdminBar(host: HTMLElement): void {
         cookieDomain: host.dataset.cookieDomain,
         height: host.dataset.height ?? '38px',
         initialDark: host.dataset.theme === 'dark',
+        initialCollapsed: host.dataset.collapsed === '1',
         nonce,
         hostElement: host,
         onDestroy: () => {

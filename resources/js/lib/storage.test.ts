@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearBarState, readThemePreference, resolveIsDark, saveHeight, saveThemePreference } from './storage';
+import {
+    clearBarState,
+    readCollapsed,
+    readThemePreference,
+    resolveIsDark,
+    saveCollapsed,
+    saveHeight,
+    saveThemePreference,
+} from './storage';
 import { flushDeferredToasts, queueDeferredToast, useToasts } from './toast';
 
 describe('storage helpers', () => {
@@ -21,6 +29,18 @@ describe('storage helpers', () => {
         clearBarState('statamic_admin_bar');
         expect(localStorage.getItem('statamic-admin-bar-height')).toBeNull();
         expect(document.documentElement.style.getPropertyValue('--admin-bar-height')).toBe('');
+    });
+
+    it('persists collapsed state and clears height variable when hidden', () => {
+        saveHeight('38px');
+        expect(readCollapsed()).toBe(false);
+
+        saveCollapsed(true);
+        expect(readCollapsed()).toBe(true);
+        expect(document.documentElement.style.getPropertyValue('--admin-bar-height')).toBe('');
+
+        saveCollapsed(false);
+        expect(readCollapsed()).toBe(false);
     });
 
     it('queues and flushes deferred toasts safely', () => {

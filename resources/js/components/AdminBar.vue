@@ -1,9 +1,21 @@
 <template>
     <ConfigProvider :teleport-to="portalTarget" :scroll-body="false" :dir="dir" :nonce="nonce">
         <div :dir="dir" :class="['ab-root', isDark ? 'ab-dark' : '']">
+            <!-- Collapsed Restore Pill (keeps top of page 100% clear for screenshots) -->
+            <button
+                v-if="collapsed"
+                type="button"
+                :title="`${showBarLabel} (Alt+Shift+A)`"
+                :aria-label="showBarLabel"
+                class="fixed end-3 bottom-3 z-20 inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-md border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                @click="toggleCollapsed(false)"
+            >
+                <BarIcon name="panel-top-open" />
+            </button>
+
             <!-- Unauthorized / Session Expired Banner -->
             <div
-                v-if="unauthorized"
+                v-else-if="unauthorized"
                 role="status"
                 class="flex items-center justify-center gap-2 border-b border-ab-border bg-ab-bg px-3 text-sm text-ab-fg"
                 :style="{ height }"
@@ -40,6 +52,7 @@
                         :key="item.id"
                         :item="item"
                         :busy-id="busyActionId"
+                        align="start"
                         @action="runAction"
                     />
                 </div>
@@ -55,10 +68,21 @@
                         :key="item.id"
                         :item="item"
                         :busy-id="busyActionId"
+                        align="end"
                         @action="runAction"
                     />
 
                     <UserMenu v-if="data.user" :user="data.user" :labels="data.labels" />
+
+                    <button
+                        type="button"
+                        :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
+                        :aria-label="data.labels.hide_bar"
+                        class="ab-trigger w-[28px] justify-center px-0 text-ab-muted hover:text-ab-fg"
+                        @click="toggleCollapsed(true)"
+                    >
+                        <BarIcon name="panel-top-close" />
+                    </button>
                 </div>
             </nav>
 
@@ -69,7 +93,10 @@
             <div ref="portalTarget" />
 
             <!-- Toast Notifications -->
-            <div v-if="toasts.length > 0" class="fixed end-3 bottom-3 z-20 flex max-w-[340px] flex-col gap-2">
+            <div
+                v-if="toasts.length > 0 && !collapsed"
+                class="fixed end-3 bottom-3 z-20 flex max-w-[340px] flex-col gap-2"
+            >
                 <div
                     v-for="toast in toasts"
                     :key="toast.id"
@@ -103,7 +130,14 @@
 
 <script setup lang="ts">
 import { currentPageUrl, extractErrorMessage, HttpError, requestJson, setCsrfToken } from '@/lib/http';
-import { clearBarState, readThemePreference, resolveIsDark, saveHeight, saveThemePreference } from '@/lib/storage';
+import {
+    clearBarState,
+    readThemePreference,
+    resolveIsDark,
+    saveCollapsed,
+    saveHeight,
+    saveThemePreference,
+} from '@/lib/storage';
 import { useToasts } from '@/lib/toast';
 import type { ActionBarItem, ActionResponse, AdminBarPayload, ThemePreference, UnauthorizedPayload } from '@/types';
 import { ConfigProvider } from 'reka-ui';
@@ -127,6 +161,7 @@ const props = defineProps<{
     cookieDomain?: string;
     height: string;
     initialDark: boolean;
+    initialCollapsed: boolean;
     nonce?: string;
     hostElement: HTMLElement;
     onDestroy: () => void;
@@ -135,25 +170,56 @@ const props = defineProps<{
 const portalTarget = ref<HTMLElement>();
 const data = ref<AdminBarPayload | null>(null);
 const unauthorized = ref<UnauthorizedState | null>(null);
+const collapsed = ref(props.initialCollapsed);
 const busyActionId = ref<string | null>(null);
 const themePref = ref<ThemePreference>(readThemePreference());
 const isDark = ref(props.initialDark);
 
 const dir = computed<'ltr' | 'rtl'>(() => data.value?.dir ?? 'ltr');
+const showBarLabel = computed(() => data.value?.labels.show_bar ?? 'Show admin bar');
 
 const { toasts, pushToast, dismissToast, queueDeferredToast, flushDeferredToasts } = useToasts();
 
 let mediaQuery: MediaQueryList | null = null;
 let abortController: AbortController | null = null;
+let hasLoaded = false;
 
-function clearHostPlaceholder(): void {
+function applyHostGeometry(isCollapsed: boolean): void {
     props.hostElement.style.background = '';
     props.hostElement.style.borderBottom = '';
+
+    if (isCollapsed) {
+        props.hostElement.dataset.collapsed = '1';
+        props.hostElement.style.cssText =
+            'position:fixed;bottom:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
+        document.documentElement.style.removeProperty('--admin-bar-height');
+    } else {
+        delete props.hostElement.dataset.collapsed;
+        props.hostElement.style.cssText = `position:sticky;top:0;z-index:99999;height:${props.height};display:block`;
+        saveHeight(props.height);
+    }
 }
 
 function syncTheme(): void {
     isDark.value = resolveIsDark(themePref.value);
     props.hostElement.dataset.theme = isDark.value ? 'dark' : 'light';
+}
+
+function toggleCollapsed(nextCollapsed: boolean): void {
+    collapsed.value = nextCollapsed;
+    saveCollapsed(nextCollapsed);
+    applyHostGeometry(nextCollapsed);
+
+    if (!nextCollapsed && !hasLoaded) {
+        void loadBarData();
+    }
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+    if (event.altKey && event.shiftKey && event.code === 'KeyA') {
+        event.preventDefault();
+        toggleCollapsed(!collapsed.value);
+    }
 }
 
 function handleDismiss(): void {
@@ -203,14 +269,12 @@ async function runAction(item: ActionBarItem): Promise<void> {
     }
 }
 
-onMounted(async () => {
-    flushDeferredToasts();
-
-    if (typeof window.matchMedia === 'function') {
-        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        mediaQuery.addEventListener('change', syncTheme);
+async function loadBarData(): Promise<void> {
+    if (hasLoaded) {
+        return;
     }
 
+    hasLoaded = true;
     props.hostElement.setAttribute('data-admin-bar-state', 'loading');
     abortController = new AbortController();
 
@@ -229,7 +293,9 @@ onMounted(async () => {
 
         data.value = response;
         setCsrfToken(response.csrf_token);
-        saveHeight(props.height);
+        if (!collapsed.value) {
+            applyHostGeometry(false);
+        }
 
         if (response.user?.preferences.theme) {
             themePref.value = response.user.preferences.theme;
@@ -237,7 +303,6 @@ onMounted(async () => {
             syncTheme();
         }
 
-        clearHostPlaceholder();
         props.hostElement.setAttribute('data-admin-bar-state', 'loaded');
     } catch (error: unknown) {
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -253,7 +318,9 @@ onMounted(async () => {
                 dismissLabel: payload?.labels?.dismiss ?? 'Dismiss',
             };
             syncTheme();
-            clearHostPlaceholder();
+            if (!collapsed.value) {
+                applyHostGeometry(false);
+            }
             props.hostElement.setAttribute('data-admin-bar-state', 'unauthorized');
             return;
         }
@@ -261,9 +328,28 @@ onMounted(async () => {
         document.documentElement.style.removeProperty('--admin-bar-height');
         props.onDestroy();
     }
+}
+
+onMounted(() => {
+    flushDeferredToasts();
+    window.addEventListener('keydown', handleKeydown);
+
+    if (typeof window.matchMedia === 'function') {
+        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        mediaQuery.addEventListener('change', syncTheme);
+    }
+
+    if (collapsed.value) {
+        applyHostGeometry(true);
+        props.hostElement.setAttribute('data-admin-bar-state', 'collapsed');
+        return;
+    }
+
+    void loadBarData();
 });
 
 onBeforeUnmount(() => {
+    window.removeEventListener('keydown', handleKeydown);
     abortController?.abort();
     mediaQuery?.removeEventListener('change', syncTheme);
 });

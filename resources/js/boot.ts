@@ -34,12 +34,14 @@
 
     let height = defaultHeight;
     let storedTheme: string | null = null;
+    let collapsed = false;
     try {
         const savedHeight = localStorage.getItem('statamic-admin-bar-height');
         if (savedHeight && /^\d+(?:\.\d+)?px$/.test(savedHeight)) {
             height = savedHeight;
         }
         storedTheme = localStorage.getItem('statamic-admin-bar-theme');
+        collapsed = localStorage.getItem('statamic-admin-bar-collapsed') === '1';
     } catch {
         // Ignore storage errors in private browsing.
     }
@@ -49,8 +51,6 @@
         (storedTheme !== 'light' &&
             typeof window.matchMedia === 'function' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-    document.documentElement.style.setProperty('--admin-bar-height', height);
 
     const el = document.createElement('div');
     el.id = 'statamic-admin-bar';
@@ -64,7 +64,13 @@
     }
     el.dataset.height = height;
     el.dataset.theme = dark ? 'dark' : 'light';
-    el.style.cssText = `position:sticky;top:0;z-index:99999;height:${height};display:block;background:${dark ? '#09090b' : '#ffffff'};border-bottom:1px solid ${dark ? '#27272a' : '#e4e4e7'}`;
+    if (collapsed) {
+        el.dataset.collapsed = '1';
+        el.style.cssText = 'position:fixed;bottom:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
+    } else {
+        document.documentElement.style.setProperty('--admin-bar-height', height);
+        el.style.cssText = `position:sticky;top:0;z-index:99999;height:${height};display:block;background:${dark ? '#09090b' : '#ffffff'};border-bottom:1px solid ${dark ? '#27272a' : '#e4e4e7'}`;
+    }
 
     const mount = (): void => {
         if (!document.body) {
