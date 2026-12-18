@@ -1,3 +1,5 @@
+![Statamic Admin Bar](images/ab_banner.png)
+
 # Statamic Admin Bar
 
 A frontend admin bar for Statamic 6. Jump to the active entry or term in the Control Panel, toggle publish status, switch sites, clear the static cache for the current page, and register custom links or server actions.

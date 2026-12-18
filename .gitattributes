@@ -1,3 +1,4 @@
+/images             export-ignore
 /.github            export-ignore
 /tests              export-ignore
 /resources/js       export-ignore
@@ -9,7 +10,6 @@
 AGENTS.md           export-ignore
 CLAUDE.md           export-ignore
 TODO.md             export-ignore
-ab_github.png       export-ignore
 package.json        export-ignore
 package-lock.json   export-ignore
 phpunit.xml         export-ignore
