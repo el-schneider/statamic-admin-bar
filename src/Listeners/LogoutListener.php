@@ -13,6 +13,10 @@ final class LogoutListener
 
     public function handle(Logout $event): void
     {
+        if ($event->guard !== $this->access->cpGuardName()) {
+            return;
+        }
+
         $this->access->forgetHintCookie();
     }
 }

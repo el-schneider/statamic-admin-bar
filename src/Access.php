@@ -6,23 +6,39 @@ namespace ElSchneider\StatamicAdminBar;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Statamic\Auth\User as StatamicUser;
 use Statamic\Facades\Preference;
+use Statamic\Facades\TwoFactor;
 use Statamic\Facades\User;
-use Statamic\Tokens\Handlers\LivePreview as LivePreviewHandler;
 
 final class Access
 {
+    private bool $ssgRunning = false;
+
     public function isEnabled(): bool
     {
         return (bool) config('statamic.admin-bar.enabled', true)
             && (bool) config('statamic.cp.enabled', true);
     }
 
+    public function cpGuardName(): string
+    {
+        $guard = config('statamic.users.guards.cp', 'web');
+
+        return is_string($guard) && $guard !== '' ? $guard : 'web';
+    }
+
     public function resolveUser(?Authenticatable $user = null): ?StatamicUser
     {
-        $resolved = $user !== null ? User::fromUser($user) : User::current();
+        $authenticatable = $user ?? Auth::guard($this->cpGuardName())->user() ?? Auth::user();
+
+        if (! $authenticatable instanceof Authenticatable) {
+            return null;
+        }
+
+        $resolved = User::fromUser($authenticatable);
 
         return $resolved instanceof StatamicUser ? $resolved : null;
     }
@@ -43,7 +59,16 @@ final class Access
             return false;
         }
 
-        return (bool) Preference::get('admin_bar_enabled', true);
+        if (
+            TwoFactor::enabled()
+            && $statamicUser->isTwoFactorAuthenticationRequired()
+            && ! $statamicUser->hasEnabledTwoFactorAuthentication()
+            && ! session()->has('statamic_impersonated_by')
+        ) {
+            return false;
+        }
+
+        return $this->isEnabledForUser($statamicUser);
     }
 
     /**
@@ -56,6 +81,13 @@ final class Access
         return is_string($name) && $name !== '' ? $name : 'statamic_admin_bar';
     }
 
+    public function cookieDomain(): ?string
+    {
+        $domain = config('session.domain');
+
+        return is_string($domain) && $domain !== '' ? $domain : null;
+    }
+
     public function hasHintCookie(?Request $request = null): bool
     {
         $request ??= request();
@@ -65,32 +97,52 @@ final class Access
 
     public function queueHintCookie(): void
     {
-        $secure = config('session.secure');
-        $domain = config('session.domain');
-        $sameSite = config('session.same_site', 'lax');
+        [$secure, $sameSite] = $this->cookieSecurityAttributes();
 
         Cookie::queue(cookie(
             name: $this->cookieName(),
             value: '1',
             minutes: 60 * 24 * 30,
             path: '/',
-            domain: is_string($domain) && $domain !== '' ? $domain : null,
-            secure: is_bool($secure) ? $secure : null,
+            domain: $this->cookieDomain(),
+            secure: $secure,
             httpOnly: false,
             raw: false,
-            sameSite: is_string($sameSite) ? $sameSite : 'lax',
+            sameSite: $sameSite,
         ));
     }
 
     public function forgetHintCookie(): void
     {
-        $domain = config('session.domain');
+        [$secure, $sameSite] = $this->cookieSecurityAttributes();
+        $domain = $this->cookieDomain();
 
-        Cookie::queue(Cookie::forget(
-            $this->cookieName(),
-            '/',
-            is_string($domain) && $domain !== '' ? $domain : null,
+        // Expire both configured session domain and host-only cookie if SESSION_DOMAIN changed.
+        Cookie::queue(cookie(
+            name: $this->cookieName(),
+            value: '',
+            minutes: -2628000,
+            path: '/',
+            domain: $domain,
+            secure: $secure,
+            httpOnly: false,
+            raw: false,
+            sameSite: $sameSite,
         ));
+
+        if ($domain !== null) {
+            Cookie::queue(cookie(
+                name: $this->cookieName(),
+                value: '',
+                minutes: -2628000,
+                path: '/',
+                domain: null,
+                secure: $secure,
+                httpOnly: false,
+                raw: false,
+                sameSite: $sameSite,
+            ));
+        }
     }
 
     public function isStaticCachingEnabled(): bool
@@ -100,36 +152,88 @@ final class Access
         return is_string($strategy) && $strategy !== '' && $strategy !== 'null';
     }
 
+    public function markSsgRunning(bool $running): void
+    {
+        $this->ssgRunning = $running;
+    }
+
     public function isRunningSsg(): bool
     {
+        if ($this->ssgRunning) {
+            return true;
+        }
+
         if (! app()->runningInConsole()) {
             return false;
         }
 
-        $arguments = request()->server('argv');
+        $arguments = $_SERVER['argv'] ?? [];
 
-        if (! is_array($arguments) || count($arguments) < 2) {
+        if (! is_array($arguments)) {
             return false;
         }
 
-        return in_array($arguments[1], ['ssg:generate', 'statamic:ssg:generate'], true);
+        return array_intersect($arguments, ['ssg:generate', 'statamic:ssg:generate']) !== [];
     }
 
     public function isLivePreview(?Request $request = null): bool
     {
         $request ??= request();
 
-        if (! method_exists($request, 'statamicToken')) {
+        if (! Request::hasMacro('isLivePreview')) {
             return false;
         }
 
-        $token = $request->statamicToken();
+        /** @var callable(): mixed $macro */
+        $macro = [$request, 'isLivePreview'];
 
-        return $token !== null && $token->handler() === LivePreviewHandler::class;
+        return (bool) $macro();
     }
 
     public function loginUrl(): string
     {
         return cp_route('login');
+    }
+
+    /**
+     * Resolve `admin_bar_enabled` against the specific user (not only `User::current()`),
+     * because Laravel's Login event fires before SessionGuard updates the active user.
+     */
+    private function isEnabledForUser(StatamicUser $user): bool
+    {
+        if (method_exists($user, 'getPreference')) {
+            $userPref = $user->getPreference('admin_bar_enabled');
+            if ($userPref !== null) {
+                return (bool) $userPref;
+            }
+        }
+
+        foreach ($user->roles() as $role) {
+            $rolePref = $role->getPreference('admin_bar_enabled');
+            if ($rolePref !== null) {
+                return (bool) $rolePref;
+            }
+        }
+
+        return (bool) (Preference::default()->get('admin_bar_enabled') ?? true);
+    }
+
+    /**
+     * @return array{0: bool, 1: string}
+     */
+    private function cookieSecurityAttributes(): array
+    {
+        $sameSite = config('session.same_site', 'lax');
+        $sameSite = is_string($sameSite) && $sameSite !== '' ? $sameSite : 'lax';
+
+        $configuredSecure = config('session.secure');
+        $secure = is_bool($configuredSecure) ? $configuredSecure : request()->isSecure();
+
+        // Browsers reject SameSite=None without Secure; downgrade to Lax on plain HTTP.
+        if (strtolower($sameSite) === 'none' && ! $secure) {
+            $sameSite = 'lax';
+        }
+
+        return [$secure, $sameSite];
     }
 }

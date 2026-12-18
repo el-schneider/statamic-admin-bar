@@ -6,7 +6,11 @@ use ElSchneider\StatamicAdminBar\Facades\AdminBar;
 use ElSchneider\StatamicAdminBar\Menu\Bar;
 use ElSchneider\StatamicAdminBar\Menu\Context;
 use ElSchneider\StatamicAdminBar\Menu\Group;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Statamic\Facades\Preference;
 use Statamic\Facades\Site;
+use Statamic\Facades\Stache;
 
 it('defaults to minimal mode without content navigation dropdowns', function (): void {
     makePage('minimal-test');
@@ -22,6 +26,7 @@ it('defaults to minimal mode without content navigation dropdowns', function ():
         ->and($startIds)->toBe(['home'])
         ->and($endIds)->toContain('environment')
         ->and($response->json('entry.type'))->toBe('entry')
+        ->and($response->json('entry.new_tab'))->toBeTrue()
         ->and($response->json('entry.localizations.0.edit_url'))->not->toBeEmpty()
         ->and($response->json('cache'))->not->toBeNull()
         ->and($response->json('user.email'))->toBe('admin@example.com');
@@ -41,14 +46,17 @@ it('includes collections in full mode', function (): void {
         ->and($startIds)->toContain('home', 'collections');
 });
 
-it('supports AdminBar::extend links, groups, badges, ordering, removals, and inline actions', function (): void {
+it('supports AdminBar::extend links, groups, badges, ordering, removals, only(), and inline actions', function (): void {
     makePage('extensible');
     $executedForPath = null;
 
     AdminBar::extend(function (Bar $bar, Context $context) use (&$executedForPath): void {
-        $bar->link('analytics', 'Analytics')
-            ->url('https://analytics.example'.$context->path)
-            ->icon('chart')
+        $bar->link('first-after', 'First')
+            ->url('https://first.example'.$context->path)
+            ->after('home');
+
+        $bar->link('second-after', 'Second')
+            ->url('https://second.example'.$context->path)
             ->after('home');
 
         $bar->group('tools', 'Tools', function (Group $group) use (&$executedForPath): void {
@@ -63,8 +71,9 @@ it('supports AdminBar::extend links, groups, badges, ordering, removals, and inl
                 ->reload();
         });
 
-        $bar->badge('release', 'v1')->variant('outline')->section('end')->order(10);
-        $bar->remove('environment');
+        // Cross-section anchor without explicit ->section('end')
+        $bar->badge('release', 'v1')->variant('outline')->before('environment');
+        $bar->only(['home', 'first-after', 'second-after', 'tools', 'release', 'environment']);
     });
 
     $admin = superUser();
@@ -76,11 +85,11 @@ it('supports AdminBar::extend links, groups, badges, ordering, removals, and inl
     $startIds = collect($response->json('items.start'))->pluck('id')->all();
     $endIds = collect($response->json('items.end'))->pluck('id')->all();
 
-    expect($startIds)->toBe(['home', 'analytics', 'tools'])
-        ->and($endIds)->toBe(['release'])
-        ->and($response->json('items.start.1.url'))->toBe('https://analytics.example/extensible');
+    expect($startIds)->toBe(['home', 'first-after', 'second-after', 'tools'])
+        ->and($endIds)->toBe(['release', 'environment'])
+        ->and($response->json('items.start.1.url'))->toBe('https://first.example/extensible');
 
-    // Execute inline action registered inside the dropdown group
+    // Nested action inside a kept group still executes under Bar::only()
     $this->actingAs($admin)
         ->postJson('/!/statamic-admin-bar/actions/purge-cdn', ['url' => 'http://localhost/extensible'])
         ->assertOk()
@@ -106,11 +115,12 @@ it('respects permission gates on inline actions', function (): void {
         ->assertForbidden();
 });
 
-it('renders safe custom links from user preferences and ignores javascript URLs', function (): void {
+it('renders safe custom links from user preferences and ignores javascript or backslash URLs', function (): void {
     $admin = superUser();
     $admin->setPreference('admin_bar_custom_links', [
         ['label' => 'Status', 'url' => 'https://status.example.com', 'new_tab' => true],
         ['label' => 'XSS', 'url' => 'javascript:alert(1)', 'new_tab' => false],
+        ['label' => 'ProtoRel', 'url' => '/\\evil.example', 'new_tab' => false],
     ])->save();
 
     $response = $this->actingAs($admin)
@@ -120,32 +130,33 @@ it('renders safe custom links from user preferences and ignores javascript URLs'
     $labels = collect($response->json('items.start'))->pluck('label')->all();
 
     expect($labels)->toContain('Status')
-        ->not->toContain('XSS');
+        ->not->toContain('XSS')
+        ->not->toContain('ProtoRel');
 });
 
-it('resolves multi-site entries accurately via explicit url query parameter', function (): void {
+it('resolves multi-site and percent-encoded UTF-8 slugs accurately via explicit url query parameter', function (): void {
     config()->set('statamic.system.multisite', true);
     Site::setSites([
         'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => '/'],
         'de' => ['name' => 'Deutsch', 'locale' => 'de_DE', 'url' => '/de'],
     ]);
-    Statamic\Facades\Stache::sites(['en', 'de']);
+    Stache::sites(['en', 'de']);
 
-    $collection = Statamic\Facades\Collection::make('pages')
+    $collection = Collection::make('pages')
         ->title('Pages')
         ->sites(['en', 'de'])
         ->routes(['en' => '/{slug}', 'de' => '/{slug}'])
         ->template('layout');
     $collection->save();
 
-    $en = Statamic\Facades\Entry::make()->id('en-about')->collection('pages')->locale('en')->slug('about')->data(['title' => 'About']);
+    $en = Entry::make()->id('en-about')->collection('pages')->locale('en')->slug('about')->data(['title' => 'About']);
     $en->save();
 
-    $de = Statamic\Facades\Entry::make()->id('de-about')->collection('pages')->locale('de')->origin('en-about')->slug('ueber-uns')->data(['title' => 'Über uns']);
+    $de = Entry::make()->id('de-about')->collection('pages')->locale('de')->origin('en-about')->slug('ueber-uns')->data(['title' => 'Über uns']);
     $de->save();
 
     $response = $this->actingAs(superUser())
-        ->getJson('/!/statamic-admin-bar?url=http://localhost/de/ueber-uns')
+        ->getJson('/!/statamic-admin-bar?url='.urlencode('http://localhost/de/ueber%2Duns'))
         ->assertOk();
 
     expect($response->json('site.handle'))->toBe('de')
@@ -157,14 +168,14 @@ it('resolves multi-site entries accurately via explicit url query parameter', fu
 });
 
 it('unwraps structured Page objects into their underlying Entry', function (): void {
-    $collection = Statamic\Facades\Collection::make('pages')
+    $collection = Collection::make('pages')
         ->title('Pages')
         ->routes('/{slug}')
         ->structureContents(['root' => true])
         ->template('layout');
     $collection->save();
 
-    $home = Statamic\Facades\Entry::make()
+    $home = Entry::make()
         ->id('home-page')
         ->collection('pages')
         ->slug('home')
@@ -182,8 +193,8 @@ it('unwraps structured Page objects into their underlying Entry', function (): v
 });
 
 it('registers a dedicated Admin Bar tab in Statamic preferences without renaming General', function (): void {
-    Statamic\Facades\Preference::boot();
-    $tabs = Statamic\Facades\Preference::tabs();
+    Preference::boot();
+    $tabs = Preference::tabs();
 
     expect($tabs->has('general'))->toBeTrue()
         ->and($tabs->get('general')['display'])->toBe('General')

@@ -13,8 +13,14 @@ final class LoginListener
 
     public function handle(Login $event): void
     {
+        if ($event->guard !== $this->access->cpGuardName()) {
+            return;
+        }
+
         if ($this->access->canView($event->user)) {
             $this->access->queueHintCookie();
+        } elseif ($this->access->hasHintCookie()) {
+            $this->access->forgetHintCookie();
         }
     }
 }

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace ElSchneider\StatamicAdminBar;
 
-use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 
 final class Renderer
 {
-    public const string RENDERED_ATTRIBUTE = 'statamic_admin_bar_rendered';
+    private const string RENDERED_ATTRIBUTE = 'statamic_admin_bar_rendered';
 
     private const string DEFAULT_HEIGHT = '38px';
 
@@ -30,31 +30,43 @@ final class Renderer
             return '';
         }
 
-        $request->attributes->set(self::RENDERED_ATTRIBUTE, true);
-
-        $scriptUrl = $this->entryAssetUrl();
-        $viteClientUrl = $this->viteClientUrl();
+        $hotUrl = $this->hotUrl();
+        $scriptUrl = $this->entryAssetUrl('resources/js/admin-bar.ts', $hotUrl);
 
         if ($scriptUrl === null) {
             return '';
         }
 
+        $request->attributes->set(self::RENDERED_ATTRIBUTE, true);
+
+        // Never bake per-request CSP nonces into statically cached HTML.
+        $nonce = $staticCaching ? null : $this->cspNonce();
+
         $config = [
             'src' => $scriptUrl,
-            'viteClient' => $viteClientUrl,
-            'endpoint' => '/!/statamic-admin-bar',
+            'viteClient' => $hotUrl !== null ? $hotUrl.'/@vite/client' : null,
+            'endpoint' => route('statamic.admin-bar.data', [], false),
             'cookie' => $this->access->cookieName(),
-            'cookieDomain' => $this->cookieDomain(),
+            'cookieDomain' => $this->access->cookieDomain(),
             'requireCookie' => ! $canView,
             'height' => self::DEFAULT_HEIGHT,
+            'nonce' => $nonce,
         ];
 
+        if ($this->shouldUseExternalBootScript()) {
+            $bootUrl = $this->entryAssetUrl('resources/js/boot.ts', $hotUrl);
+
+            if ($bootUrl !== null) {
+                return $this->renderExternalScript($bootUrl, $config);
+            }
+        }
+
         $json = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
-        $nonceAttr = $this->nonceAttribute();
+        $nonceAttr = $nonce !== null ? sprintf(' nonce="%s"', e($nonce)) : '';
 
         // Self-contained IIFE: exits immediately with zero DOM/network overhead for visitors without the hint cookie.
         $js = <<<JS
-(function(c){try{if(c.requireCookie&&!new RegExp('(?:^|;\\\\s*)'+c.cookie.replace(/[.*+?^$()|[\\]\\\\]/g,'\\\\$&')+'=1(?:;|$)').test(document.cookie))return;if(document.getElementById('statamic-admin-bar'))return;var h=c.height,t=null;try{h=localStorage.getItem('statamic-admin-bar-height')||c.height;t=localStorage.getItem('statamic-admin-bar-theme')}catch(e){}var d=t==='dark'||(t!=='light'&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.style.setProperty('--admin-bar-height',h);var el=document.createElement('div');el.id='statamic-admin-bar';el.dataset.endpoint=c.endpoint;el.dataset.cookie=c.cookie;if(c.cookieDomain)el.dataset.cookieDomain=c.cookieDomain;el.dataset.height=h;el.dataset.theme=d?'dark':'light';el.style.cssText='position:sticky;top:0;z-index:99999;height:'+h+';display:block;background:'+(d?'#09090b':'#ffffff')+';border-bottom:1px solid '+(d?'#27272a':'#e4e4e7');var mount=function(){if(!document.body){document.addEventListener('DOMContentLoaded',mount,{once:true});return}document.body.prepend(el);if(c.viteClient){var vc=document.createElement('script');vc.type='module';vc.src=c.viteClient;document.head.appendChild(vc)}var s=document.createElement('script');s.type='module';s.src=c.src;document.head.appendChild(s)};mount()}catch(e){}})({$json});
+(function(c){try{if(c.requireCookie&&!new RegExp('(?:^|;\\\\s*)'+c.cookie.replace(/[.*+?^$()|[\\]\\\\]/g,'\\\\$&')+'=1(?:;|$)').test(document.cookie))return;if(document.getElementById('statamic-admin-bar'))return;var h=c.height,t=null;try{var sh=localStorage.getItem('statamic-admin-bar-height');if(sh&&/^\\d+(?:\\.\\d+)?px$/.test(sh))h=sh;t=localStorage.getItem('statamic-admin-bar-theme')}catch(e){}var d=t==='dark'||(t!=='light'&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.style.setProperty('--admin-bar-height',h);var el=document.createElement('div');el.id='statamic-admin-bar';el.dataset.endpoint=c.endpoint;el.dataset.cookie=c.cookie;if(c.cookieDomain)el.dataset.cookieDomain=c.cookieDomain;if(c.nonce)el.dataset.nonce=c.nonce;el.dataset.height=h;el.dataset.theme=d?'dark':'light';el.style.cssText='position:sticky;top:0;z-index:99999;height:'+h+';display:block;background:'+(d?'#09090b':'#ffffff')+';border-bottom:1px solid '+(d?'#27272a':'#e4e4e7');var mount=function(){if(!document.body){document.addEventListener('DOMContentLoaded',mount,{once:true});return}document.body.prepend(el);if(c.viteClient){var vc=document.createElement('script');vc.type='module';if(c.nonce)vc.nonce=c.nonce;vc.src=c.viteClient;document.head.appendChild(vc)}var s=document.createElement('script');s.type='module';if(c.nonce)s.nonce=c.nonce;s.src=c.src;document.head.appendChild(s)};mount()}catch(e){}})({$json});
 JS;
 
         return sprintf('<script data-statamic-admin-bar="boot"%s>%s</script>', $nonceAttr, $js);
@@ -65,14 +77,47 @@ JS;
         return (bool) $request->attributes->get(self::RENDERED_ATTRIBUTE, false);
     }
 
-    private function entryAssetUrl(): ?string
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function renderExternalScript(string $bootUrl, array $config): string
     {
-        $hotFile = $this->hotFilePath();
+        $attrs = [
+            'data-statamic-admin-bar="boot"',
+            'defer',
+            sprintf('src="%s"', e($bootUrl)),
+            sprintf('data-src="%s"', e((string) $config['src'])),
+            sprintf('data-endpoint="%s"', e((string) $config['endpoint'])),
+            sprintf('data-cookie="%s"', e((string) $config['cookie'])),
+            sprintf('data-require-cookie="%s"', $config['requireCookie'] ? '1' : '0'),
+            sprintf('data-height="%s"', e((string) $config['height'])),
+        ];
 
-        if (is_file($hotFile)) {
-            $hotUrl = trim((string) file_get_contents($hotFile));
+        if (is_string($config['viteClient'] ?? null)) {
+            $attrs[] = sprintf('data-vite-client="%s"', e($config['viteClient']));
+        }
 
-            return $hotUrl !== '' ? rtrim($hotUrl, '/').'/resources/js/admin-bar.ts' : null;
+        if (is_string($config['cookieDomain'] ?? null)) {
+            $attrs[] = sprintf('data-cookie-domain="%s"', e($config['cookieDomain']));
+        }
+
+        if (is_string($config['nonce'] ?? null)) {
+            $attrs[] = sprintf('nonce="%s"', e($config['nonce']));
+            $attrs[] = sprintf('data-nonce="%s"', e($config['nonce']));
+        }
+
+        return '<script '.implode(' ', $attrs).'></script>';
+    }
+
+    private function shouldUseExternalBootScript(): bool
+    {
+        return config('statamic.admin-bar.boot_script', 'inline') === 'external';
+    }
+
+    private function entryAssetUrl(string $entryKey, ?string $hotUrl): ?string
+    {
+        if ($hotUrl !== null) {
+            return $hotUrl.'/'.$entryKey;
         }
 
         $manifestPath = $this->manifestPath();
@@ -87,7 +132,7 @@ JS;
             return null;
         }
 
-        $entry = $manifest['resources/js/admin-bar.ts'] ?? null;
+        $entry = $manifest[$entryKey] ?? null;
 
         if (! is_array($entry) || ! is_string($entry['file'] ?? null)) {
             return null;
@@ -96,9 +141,9 @@ JS;
         return '/vendor/statamic-admin-bar/build/'.ltrim($entry['file'], '/');
     }
 
-    private function viteClientUrl(): ?string
+    private function hotUrl(): ?string
     {
-        $hotFile = $this->hotFilePath();
+        $hotFile = __DIR__.'/../resources/dist/hot';
 
         if (! is_file($hotFile)) {
             return null;
@@ -106,12 +151,7 @@ JS;
 
         $hotUrl = trim((string) file_get_contents($hotFile));
 
-        return $hotUrl !== '' ? rtrim($hotUrl, '/').'/@vite/client' : null;
-    }
-
-    private function hotFilePath(): string
-    {
-        return __DIR__.'/../resources/dist/hot';
+        return $hotUrl !== '' ? rtrim($hotUrl, '/') : null;
     }
 
     private function manifestPath(): string
@@ -125,21 +165,10 @@ JS;
         return __DIR__.'/../resources/dist/build/manifest.json';
     }
 
-    private function cookieDomain(): ?string
+    private function cspNonce(): ?string
     {
-        $domain = config('session.domain');
+        $nonce = Vite::cspNonce();
 
-        return is_string($domain) && $domain !== '' ? $domain : null;
-    }
-
-    private function nonceAttribute(): string
-    {
-        $nonce = app(Vite::class)->cspNonce();
-
-        if (! is_string($nonce) || $nonce === '') {
-            return '';
-        }
-
-        return sprintf(' nonce="%s"', e($nonce));
+        return is_string($nonce) && $nonce !== '' ? $nonce : null;
     }
 }

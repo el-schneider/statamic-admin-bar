@@ -56,6 +56,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Boot Script Delivery
+    |--------------------------------------------------------------------------
+    |
+    | How the tiny cookie-check boot script is delivered on frontend pages:
+    | - 'inline':   Zero extra HTTP requests; auto-attaches Vite::cspNonce()
+    |               on uncached pages.
+    | - 'external': Loads a small self-hosted script tag with zero inline JS,
+    |               for strict CSP setups that disallow inline scripts on
+    |               statically cached pages.
+    |
+    */
+    'boot_script' => 'inline',
+
+    /*
+    |--------------------------------------------------------------------------
     | Open Links in New Tab
     |--------------------------------------------------------------------------
     |

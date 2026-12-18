@@ -9,122 +9,121 @@ use ElSchneider\StatamicAdminBar\Support\UrlResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use League\Flysystem\FileAttributes;
-use League\Flysystem\StorageAttributes;
-use League\Glide\Server;
 use Statamic\Facades\Stache;
 use Statamic\Facades\StaticCache;
 use Statamic\Http\Controllers\Controller;
+use Statamic\Imaging\CachedImages;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\AbstractCacher;
 use Statamic\Support\Str;
+use Throwable;
 
 final class CacheController extends Controller
 {
     public function __construct(
         private readonly Access $access,
         private readonly UrlResolver $urlResolver,
+        private readonly CachedImages $cachedImages,
     ) {}
 
     public function stats(): JsonResponse
     {
-        if (! $this->canManageCache()) {
-            return response()->json(['error' => 'Forbidden'], 403);
-        }
-
-        return response()->json($this->formattedStats());
+        return response()
+            ->json($this->formattedStats())
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function clear(Request $request, string $type): JsonResponse
     {
-        if (! $this->canManageCache()) {
-            return response()->json(['error' => 'Forbidden'], 403);
+        if ($type === 'static' && $request->exists('url')) {
+            return $this->clearSingleStaticUrl($request);
         }
 
-        if ($type === 'all') {
-            $this->clearStacheCache();
-            $this->clearStaticCache();
-            $this->clearApplicationCache();
-            $this->clearImageCache();
-
-            return response()->json([
-                'message' => __('admin-bar::strings.all_caches_cleared_successfully'),
-                'stats' => $this->formattedStats(),
-            ]);
+        if ($type === 'static' && ! $this->access->isStaticCachingEnabled()) {
+            return response()->json(['error' => 'Static caching is disabled'], 422);
         }
 
-        if ($type === 'static' && $request->filled('url')) {
-            $rawUrl = $request->string('url')->toString();
-
-            if (! $this->urlResolver->isAllowedUrl($rawUrl, $request)) {
-                return response()->json(['error' => 'Invalid URL'], 422);
-            }
-
-            /** @var Cacher $cacher */
-            $cacher = app(Cacher::class);
-            $cacher->invalidateUrls([$rawUrl]);
-
-            $displayPath = $this->urlResolver->resolvePath($rawUrl);
-
-            return response()->json([
-                'message' => __('admin-bar::strings.static_cache_cleared_for_url', ['url' => $displayPath]),
-                'stats' => $this->formattedStats(),
-            ]);
-        }
-
-        match ($type) {
+        $ok = match ($type) {
+            'all' => $this->clearAllCaches(),
             'stache' => $this->clearStacheCache(),
             'static' => $this->clearStaticCache(),
             'application' => $this->clearApplicationCache(),
             'image' => $this->clearImageCache(),
-            default => null,
+            default => false,
         };
 
-        if (! in_array($type, ['stache', 'static', 'application', 'image'], true)) {
-            return response()->json(['error' => 'Invalid cache type'], 400);
+        if (! $ok) {
+            return response()->json(['error' => __('statamic-admin-bar::strings.cache_clear_failed')], 500);
         }
 
+        $message = $type === 'all'
+            ? (string) __('statamic-admin-bar::strings.all_caches_cleared_successfully')
+            : Str::ucfirst((string) __('statamic-admin-bar::strings.cache_cleared_successfully', [
+                'type' => $this->localizedCacheName($type),
+            ]));
+
+        return response()->json(['message' => $message]);
+    }
+
+    private function clearSingleStaticUrl(Request $request): JsonResponse
+    {
+        if (! $this->access->isStaticCachingEnabled()) {
+            return response()->json(['error' => 'Static caching is disabled'], 422);
+        }
+
+        $validated = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+        ]);
+
+        $rawUrl = $validated['url'];
+
+        if (str_contains($rawUrl, '*') || ! $this->urlResolver->isAllowedUrl($rawUrl, $request)) {
+            return response()->json(['error' => 'Invalid URL'], 422);
+        }
+
+        /** @var Cacher $cacher */
+        $cacher = app(Cacher::class);
+        $targetUrl = $cacher instanceof AbstractCacher
+            ? $cacher->getUrl(Request::create($rawUrl))
+            : $rawUrl;
+
+        $cacher->invalidateUrls([$targetUrl]);
+
+        $displayPath = $this->urlResolver->resolvePath($targetUrl);
+
         return response()->json([
-            'message' => ucfirst((string) __('admin-bar::strings.cache_cleared_successfully', ['type' => $type])),
-            'stats' => $this->formattedStats(),
+            'message' => __('statamic-admin-bar::strings.static_cache_cleared_for_url', ['url' => $displayPath]),
         ]);
     }
 
     /**
      * @return array{stache: string, static: string, images: ?string, cache: string}
      */
-    public function formattedStats(): array
+    private function formattedStats(): array
     {
         $stache = $this->getStacheStats();
-        $static = $this->getStaticCacheStats();
+        $staticCount = $this->getStaticCacheCount();
         $images = $this->getImageCacheStats();
         $appCache = $this->getApplicationCacheStats();
 
         return [
-            'stache' => trans_choice('admin-bar::strings.stache_cache_stats', $stache['records'], [
+            'stache' => trans_choice('statamic-admin-bar::strings.stache_cache_stats', $stache['records'], [
                 'records' => $stache['records'],
                 'size' => $stache['size'] ?? '0 B',
             ]),
-            'static' => trans_choice('admin-bar::strings.static_cache_stats', $static['count'], [
-                'count' => $static['count'],
+            'static' => trans_choice('statamic-admin-bar::strings.static_cache_stats', $staticCount, [
+                'count' => $staticCount,
             ]),
             'images' => $images !== null
-                ? trans_choice('admin-bar::strings.image_cache_stats', $images['count'], [
+                ? trans_choice('statamic-admin-bar::strings.image_cache_stats', $images['count'], [
                     'count' => $images['count'],
                     'size' => $images['size'],
                 ])
                 : null,
-            'cache' => (string) __('admin-bar::strings.application_cache_stats', [
+            'cache' => (string) __('statamic-admin-bar::strings.application_cache_stats', [
                 'driver' => ucfirst($appCache['driver']),
             ]),
         ];
-    }
-
-    private function canManageCache(): bool
-    {
-        $user = $this->access->resolveUser();
-
-        return $user !== null && (bool) $user->can('access cache utility');
     }
 
     /**
@@ -160,62 +159,69 @@ final class CacheController extends Controller
             return null;
         }
 
-        /** @var Server $server */
-        $server = app(Server::class);
-        $count = 0;
-        $bytes = 0;
-
-        /** @var StorageAttributes $item */
-        foreach ($server->getCache()->listContents('', true) as $item) {
-            if ($item instanceof FileAttributes) {
-                $count++;
-                $bytes += (int) ($item->fileSize() ?? 0);
-            }
+        try {
+            $summary = $this->cachedImages->summary();
+        } catch (Throwable) {
+            return null;
         }
 
         return [
-            'count' => $count,
-            'size' => Str::fileSizeForHumans($bytes),
+            'count' => (int) $summary['count'],
+            'size' => Str::fileSizeForHumans((int) $summary['size']),
         ];
     }
 
-    /**
-     * @return array{enabled: bool, strategy: string, count: int}
-     */
-    private function getStaticCacheStats(): array
+    private function getStaticCacheCount(): int
     {
-        $strategy = config('statamic.static_caching.strategy');
-        $enabled = is_string($strategy) && $strategy !== '' && $strategy !== 'null';
         $cacher = StaticCache::driver();
 
-        $count = $cacher instanceof AbstractCacher
+        return $cacher instanceof AbstractCacher
             ? (int) $cacher->getDomains()->sum(static fn (string $domain): int => $cacher->getUrls($domain)->count())
             : $cacher->getUrls()->count();
-
-        return [
-            'enabled' => $enabled,
-            'strategy' => $enabled ? $strategy : (string) __('Disabled'),
-            'count' => $count,
-        ];
     }
 
-    private function clearStacheCache(): void
+    private function clearAllCaches(): bool
     {
-        Stache::refresh();
+        $stache = $this->clearStacheCache();
+        $static = $this->clearStaticCache();
+        $app = $this->clearApplicationCache();
+        $image = $this->clearImageCache();
+
+        return $stache && $static && $app && $image;
     }
 
-    private function clearStaticCache(): void
+    private function clearStacheCache(): bool
+    {
+        Stache::clear();
+
+        return true;
+    }
+
+    private function clearStaticCache(): bool
     {
         StaticCache::flush();
+
+        return true;
     }
 
-    private function clearApplicationCache(): void
+    private function clearApplicationCache(): bool
     {
-        Artisan::call('cache:clear');
+        return Artisan::call('cache:clear') === 0;
     }
 
-    private function clearImageCache(): void
+    private function clearImageCache(): bool
     {
-        Artisan::call('statamic:glide:clear');
+        return Artisan::call('statamic:glide:clear') === 0;
+    }
+
+    private function localizedCacheName(string $type): string
+    {
+        return match ($type) {
+            'static' => (string) __('Static Page Cache'),
+            'stache' => (string) __('Content Stache'),
+            'application' => (string) __('Application Cache'),
+            'image' => (string) __('Image Cache'),
+            default => $type,
+        };
     }
 }

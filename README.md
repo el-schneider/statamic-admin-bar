@@ -57,6 +57,7 @@ The bar sets `--admin-bar-height` on `:root` when visible. Offset fixed headers 
 
 - Uncached sites emit zero bytes for visitors who cannot view the admin bar.
 - Half-measure and full-measure static caching emit a small cookie-gated boot script that checks for the `statamic_admin_bar=1` hint cookie (set on CP login, cleared on logout). Regular visitors download zero JS/CSS assets and trigger zero PHP requests.
+- For strict CSP setups that disallow inline scripts on cached pages, set `'boot_script' => 'external'` in `config/statamic/admin-bar.php`.
 - Live Preview responses and `statamic:ssg:generate` builds skip injection completely.
 
 ## Extending the admin bar

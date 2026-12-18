@@ -15,7 +15,7 @@ abstract class Item
 
     protected ?string $icon = null;
 
-    protected string $section = 'start';
+    protected ?string $section = null;
 
     protected int $order = 50;
 
@@ -25,11 +25,11 @@ abstract class Item
 
     protected ?string $class = null;
 
-    /** @var string|Closure(Context): bool|null */
-    protected string|Closure|null $ability = null;
+    /** @var list<array{ability: string|Closure(Context): bool, arguments: mixed}> */
+    protected array $abilities = [];
 
-    /** @var bool|Closure(Context): bool */
-    protected bool|Closure $condition = true;
+    /** @var list<bool|Closure(Context): bool> */
+    protected array $conditions = [];
 
     public function __construct(string $id, string $label = '')
     {
@@ -54,11 +54,6 @@ abstract class Item
         return $this;
     }
 
-    public function getLabel(): string
-    {
-        return $this->label;
-    }
-
     public function icon(?string $icon): static
     {
         $this->icon = $icon;
@@ -73,7 +68,7 @@ abstract class Item
         return $this;
     }
 
-    public function getSection(): string
+    public function getSection(): ?string
     {
         return $this->section;
     }
@@ -126,9 +121,12 @@ abstract class Item
     /**
      * @param  string|Closure(Context): bool  $ability
      */
-    public function can(string|Closure $ability): static
+    public function can(string|Closure $ability, mixed $arguments = []): static
     {
-        $this->ability = $ability;
+        $this->abilities[] = [
+            'ability' => $ability,
+            'arguments' => $arguments,
+        ];
 
         return $this;
     }
@@ -138,29 +136,31 @@ abstract class Item
      */
     public function when(bool|Closure $condition): static
     {
-        $this->condition = $condition;
+        $this->conditions[] = $condition;
 
         return $this;
     }
 
     public function isVisible(Context $context): bool
     {
-        $visible = $this->condition instanceof Closure
-            ? (bool) ($this->condition)($context)
-            : $this->condition;
-
-        if (! $visible) {
-            return false;
+        foreach ($this->conditions as $condition) {
+            $passed = $condition instanceof Closure ? (bool) $condition($context) : $condition;
+            if (! $passed) {
+                return false;
+            }
         }
 
-        if ($this->ability === null) {
-            return true;
+        foreach ($this->abilities as $gate) {
+            $ability = $gate['ability'];
+            $allowed = $ability instanceof Closure
+                ? (bool) $ability($context)
+                : (bool) $context->user->can($ability, $gate['arguments']);
+
+            if (! $allowed) {
+                return false;
+            }
         }
 
-        if ($this->ability instanceof Closure) {
-            return (bool) ($this->ability)($context);
-        }
-
-        return (bool) $context->user->can($this->ability);
+        return true;
     }
 }

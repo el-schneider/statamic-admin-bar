@@ -108,7 +108,7 @@ final class ActionItem extends Item
         }
 
         return [
-            'message' => is_string($result) ? $result : __('admin-bar::strings.action_completed'),
+            'message' => is_string($result) ? $result : (string) __('statamic-admin-bar::strings.action_completed'),
             'reload' => $this->reload,
         ];
     }

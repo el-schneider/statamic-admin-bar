@@ -8,7 +8,7 @@ use ElSchneider\StatamicAdminBar\Menu\Context;
 
 final class LinkItem extends Item
 {
-    private string $url = '';
+    private ?string $url = null;
 
     private ?bool $newTab = null;
 
@@ -16,7 +16,7 @@ final class LinkItem extends Item
 
     private string $badgeVariant = 'outline';
 
-    public function url(string $url): self
+    public function url(?string $url): self
     {
         $this->url = $url;
 
@@ -50,7 +50,7 @@ final class LinkItem extends Item
      */
     public function toArray(Context $context): ?array
     {
-        if ($this->url === '') {
+        if ($this->url === null || $this->url === '') {
             return null;
         }
 

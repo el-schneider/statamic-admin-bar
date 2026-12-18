@@ -30,6 +30,13 @@ final class BadgeItem extends Item
         return $this;
     }
 
+    public function cpRoute(string $name, mixed $parameters = []): self
+    {
+        $this->url = cp_route($name, $parameters);
+
+        return $this;
+    }
+
     public function newTab(bool $newTab = true): self
     {
         $this->newTab = $newTab;
@@ -49,6 +56,7 @@ final class BadgeItem extends Item
      */
     public function toArray(Context $context): array
     {
+        $hasUrl = $this->url !== null && $this->url !== '';
         $newTab = $this->newTab ?? (bool) config('statamic.admin-bar.new_tab', true);
 
         return array_filter([
@@ -57,8 +65,8 @@ final class BadgeItem extends Item
             'label' => $this->label,
             'variant' => $this->variant,
             'icon' => $this->icon,
-            'url' => $this->url,
-            'new_tab' => $this->url !== null ? $newTab : null,
+            'url' => $hasUrl ? $this->url : null,
+            'new_tab' => $hasUrl ? $newTab : null,
             'title' => $this->title,
             'class' => $this->class,
         ], static fn (mixed $value): bool => $value !== null);

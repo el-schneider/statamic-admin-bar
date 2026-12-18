@@ -13,6 +13,9 @@ use ElSchneider\StatamicAdminBar\Menu\Items\LinkItem;
 
 final class Bar
 {
+    /** @var list<string> */
+    private const array NAVIGATION_IDS = ['collections', 'taxonomies', 'globals', 'assets'];
+
     /** @var list<Item> */
     private array $items = [];
 
@@ -21,6 +24,64 @@ final class Bar
 
     /** @var list<string>|null */
     private ?array $onlyIds = null;
+
+    /**
+     * @param  list<Item>  $items
+     * @return list<Item>
+     */
+    public static function sortItems(array $items): array
+    {
+        $anchored = [];
+        $base = [];
+
+        foreach ($items as $index => $item) {
+            if ($item->getBefore() !== null || $item->getAfter() !== null) {
+                $anchored[] = $item;
+            } else {
+                $base[] = ['item' => $item, 'index' => $index];
+            }
+        }
+
+        usort($base, static function (array $a, array $b): int {
+            $orderDiff = $a['item']->getOrder() <=> $b['item']->getOrder();
+
+            return $orderDiff !== 0 ? $orderDiff : ($a['index'] <=> $b['index']);
+        });
+
+        /** @var list<Item> $ordered */
+        $ordered = array_map(static fn (array $row): Item => $row['item'], $base);
+
+        // Track the last item inserted after each target so multiple `after('x')` calls preserve registration order.
+        /** @var array<string, string> $lastAfter */
+        $lastAfter = [];
+
+        foreach ($anchored as $item) {
+            $beforeTarget = $item->getBefore();
+            $afterTarget = $item->getAfter();
+            $lookupId = $beforeTarget ?? ($afterTarget !== null ? ($lastAfter[$afterTarget] ?? $afterTarget) : null);
+            $insertAt = null;
+
+            foreach ($ordered as $i => $candidate) {
+                if ($candidate->id() === $lookupId) {
+                    $insertAt = $beforeTarget !== null ? $i : $i + 1;
+
+                    break;
+                }
+            }
+
+            if ($insertAt === null) {
+                $ordered[] = $item;
+            } else {
+                array_splice($ordered, $insertAt, 0, [$item]);
+            }
+
+            if ($afterTarget !== null) {
+                $lastAfter[$afterTarget] = $item->id();
+            }
+        }
+
+        return $ordered;
+    }
 
     public function link(string $id, string $label): LinkItem
     {
@@ -80,26 +141,47 @@ final class Bar
         return null;
     }
 
-    public function findAction(string $id): ?ActionItem
+    /**
+     * Resolve an inline action while enforcing ancestor group visibility and top-level removal/only rules.
+     *
+     * @return array{status: 'ok'|'not_found'|'forbidden', action: ?ActionItem}
+     */
+    public function resolveAction(string $id, Context $context): array
     {
-        $item = $this->find($id);
+        $chain = $this->findChain($id);
 
-        return $item instanceof ActionItem ? $item : null;
+        if ($chain === null) {
+            return ['status' => 'not_found', 'action' => null];
+        }
+
+        $leaf = $chain[count($chain) - 1];
+
+        if (! $leaf instanceof ActionItem || ! $leaf->hasHandler()) {
+            return ['status' => 'not_found', 'action' => null];
+        }
+
+        $root = $chain[0];
+
+        if ($this->isRemoved($root->id())) {
+            return ['status' => 'not_found', 'action' => null];
+        }
+
+        foreach ($chain as $node) {
+            if (isset($this->removed[$node->id()])) {
+                return ['status' => 'not_found', 'action' => null];
+            }
+
+            if (! $node->isVisible($context)) {
+                return ['status' => 'forbidden', 'action' => null];
+            }
+        }
+
+        return ['status' => 'ok', 'action' => $leaf];
     }
 
     public function remove(string ...$ids): self
     {
-        $expanded = [];
-
-        foreach ($ids as $id) {
-            $expanded[] = $id;
-
-            if ($id === 'navigation') {
-                array_push($expanded, 'collections', 'taxonomies', 'globals', 'assets');
-            }
-        }
-
-        foreach ($expanded as $id) {
+        foreach ($this->expandIds(array_values($ids)) as $id) {
             $this->removed[$id] = true;
 
             $this->items = array_values(array_filter(
@@ -131,11 +213,12 @@ final class Bar
      */
     public function only(array $ids): self
     {
-        $this->onlyIds = $ids;
+        $expanded = $this->expandIds($ids);
+        $this->onlyIds = $expanded;
 
         $this->items = array_values(array_filter(
             $this->items,
-            static fn (Item $item): bool => in_array($item->id(), $ids, true),
+            static fn (Item $item): bool => in_array($item->id(), $expanded, true),
         ));
 
         return $this;
@@ -151,11 +234,26 @@ final class Bar
             fn (Item $item): bool => ! $this->isRemoved($item->id()) && $item->isVisible($context),
         ));
 
+        /** @var array<string, string> $sectionById */
+        $sectionById = [];
+        foreach ($visible as $item) {
+            $sectionById[$item->id()] = $item->getSection() ?? 'start';
+        }
+
         $start = [];
         $end = [];
 
         foreach ($visible as $item) {
-            if ($item->getSection() === 'end') {
+            $section = $item->getSection();
+
+            if ($section === null) {
+                $targetId = $item->getBefore() ?? $item->getAfter();
+                $section = $targetId !== null && isset($sectionById[$targetId])
+                    ? $sectionById[$targetId]
+                    : 'start';
+            }
+
+            if ($section === 'end') {
                 $end[] = $item;
             } else {
                 $start[] = $item;
@@ -163,57 +261,49 @@ final class Bar
         }
 
         return [
-            'start' => $this->serializeSection($this->sortItems($start), $context),
-            'end' => $this->serializeSection($this->sortItems($end), $context),
+            'start' => $this->serializeSection(self::sortItems($start), $context),
+            'end' => $this->serializeSection(self::sortItems($end), $context),
         ];
     }
 
     /**
-     * @param  list<Item>  $items
-     * @return list<Item>
+     * @return list<Item>|null
      */
-    private function sortItems(array $items): array
+    private function findChain(string $id): ?array
     {
-        $anchored = [];
-        $base = [];
-
-        foreach ($items as $index => $item) {
-            if ($item->getBefore() !== null || $item->getAfter() !== null) {
-                $anchored[] = $item;
-            } else {
-                $base[] = ['item' => $item, 'index' => $index];
+        foreach ($this->items as $item) {
+            if ($item->id() === $id) {
+                return [$item];
             }
-        }
 
-        usort($base, static function (array $a, array $b): int {
-            $orderDiff = $a['item']->getOrder() <=> $b['item']->getOrder();
-
-            return $orderDiff !== 0 ? $orderDiff : ($a['index'] <=> $b['index']);
-        });
-
-        /** @var list<Item> $ordered */
-        $ordered = array_map(static fn (array $row): Item => $row['item'], $base);
-
-        foreach ($anchored as $item) {
-            $targetId = $item->getBefore() ?? $item->getAfter();
-            $insertAt = null;
-
-            foreach ($ordered as $i => $candidate) {
-                if ($candidate->id() === $targetId) {
-                    $insertAt = $item->getBefore() !== null ? $i : $i + 1;
-
-                    break;
+            if ($item instanceof GroupItem) {
+                $nested = $item->findChildChain($id);
+                if ($nested !== null) {
+                    return [$item, ...$nested];
                 }
             }
+        }
 
-            if ($insertAt === null) {
-                $ordered[] = $item;
-            } else {
-                array_splice($ordered, $insertAt, 0, [$item]);
+        return null;
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function expandIds(array $ids): array
+    {
+        $expanded = [];
+
+        foreach ($ids as $id) {
+            $expanded[] = $id;
+
+            if ($id === 'navigation') {
+                $expanded = [...$expanded, ...self::NAVIGATION_IDS];
             }
         }
 
-        return $ordered;
+        return array_values(array_unique($expanded));
     }
 
     /**

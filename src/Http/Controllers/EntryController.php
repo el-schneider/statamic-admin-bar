@@ -34,25 +34,29 @@ final class EntryController extends Controller
         }
 
         $validated = $request->validate([
-            'published' => ['sometimes', 'boolean'],
+            'published' => ['required', 'boolean'],
         ]);
 
-        $published = array_key_exists('published', $validated)
-            ? (bool) $validated['published']
-            : ! $entry->published();
+        $published = (bool) $validated['published'];
 
-        $entry->published($published);
-        $entry->save();
+        $result = $published
+            ? $entry->publish(['user' => $user])
+            : $entry->unpublish(['user' => $user]);
 
-        $status = (string) $entry->status();
+        if ($result === false) {
+            return response()->json(['error' => __('statamic-admin-bar::strings.entry_update_failed')], 422);
+        }
+
+        $updated = $entry->fresh() ?? $entry;
+        $status = (string) $updated->status();
 
         return response()->json([
             'message' => $published
-                ? __('admin-bar::strings.entry_published')
-                : __('admin-bar::strings.entry_unpublished'),
+                ? __('statamic-admin-bar::strings.entry_published')
+                : __('statamic-admin-bar::strings.entry_unpublished'),
             'data' => [
-                'id' => $entry->id(),
-                'published' => $entry->published(),
+                'id' => $updated->id(),
+                'published' => $updated->published(),
                 'status' => $status,
                 'localized_status' => __(ucfirst($status)),
             ],

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests;
 
 use ElSchneider\StatamicAdminBar\Facades\AdminBar;
+use ElSchneider\StatamicAdminBar\Renderer;
 use ElSchneider\StatamicAdminBar\ServiceProvider;
+use Illuminate\Support\Facades\Route;
 use Statamic\Testing\AddonTestCase;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 
@@ -34,14 +36,15 @@ abstract class TestCase extends AddonTestCase
         $app['config']->set('view.paths', [__DIR__.'/__fixtures__/views']);
 
         $app->booting(function (): void {
-            \Illuminate\Support\Facades\Route::middleware(['web', 'statamic.web'])->group(function (): void {
-                \Illuminate\Support\Facades\Route::get('/preview-sim', fn () => response('<html><body><p>Preview</p></body></html>', 200, [
-                    'Content-Type' => 'text/html',
-                    'X-Statamic-Live-Preview' => '1',
-                ]));
+            Route::middleware(['web', 'statamic.web'])->group(function (): void {
+                Route::get('/manual-blade', fn () => response(
+                    '<html><body>'.app(Renderer::class)->render().'<p>Manual</p></body></html>',
+                    200,
+                    ['Content-Type' => 'text/html'],
+                ));
 
-                \Illuminate\Support\Facades\Route::get('/manual-blade', fn () => response(
-                    '<html><body>'.app(\ElSchneider\StatamicAdminBar\Renderer::class)->render().'<p>Manual</p></body></html>',
+                Route::get('/alpine-body', fn () => response(
+                    '<html><head><script>var x = "<body>";</script></head><body x-data="{ open: count > 0 }"><p>Alpine</p></body></html>',
                     200,
                     ['Content-Type' => 'text/html'],
                 ));

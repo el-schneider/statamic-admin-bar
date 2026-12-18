@@ -13,8 +13,6 @@ use ElSchneider\StatamicAdminBar\Menu\Items\LinkItem;
 
 final class Group
 {
-    private int $dividerCount = 0;
-
     public function __construct(private readonly GroupItem $parent) {}
 
     public function link(string $id, string $label): LinkItem
@@ -59,8 +57,7 @@ final class Group
 
     public function divider(): DividerItem
     {
-        $this->dividerCount++;
-        $item = new DividerItem($this->parent->id().'-divider-'.$this->dividerCount);
+        $item = new DividerItem($this->parent->nextDividerId());
         $this->parent->addChild($item);
 
         return $item;

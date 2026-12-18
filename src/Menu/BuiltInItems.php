@@ -6,10 +6,12 @@ namespace ElSchneider\StatamicAdminBar\Menu;
 
 use ElSchneider\StatamicAdminBar\Access;
 use ElSchneider\StatamicAdminBar\Support\Initials;
+use Illuminate\Support\Arr;
 use Statamic\Assets\AssetContainer as AssetContainerModel;
 use Statamic\Entries\Collection as CollectionModel;
 use Statamic\Entries\Entry;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Preference;
@@ -19,44 +21,28 @@ use Statamic\Fields\Blueprint;
 use Statamic\Globals\GlobalSet as GlobalSetModel;
 use Statamic\Sites\Site;
 use Statamic\Taxonomies\Taxonomy as TaxonomyModel;
+use Statamic\Taxonomies\Term;
 
 final class BuiltInItems
 {
-    /** @var array<string, bool> */
-    private const array MINIMAL_DEFAULTS = [
-        'home' => true,
-        'navigation' => false,
-        'edit' => true,
-        'publish_toggle' => true,
-        'site_switcher' => true,
-        'cache' => true,
-        'environment' => true,
-        'user' => true,
-    ];
-
-    /** @var array<string, bool> */
-    private const array FULL_DEFAULTS = [
-        'home' => true,
-        'navigation' => true,
-        'edit' => true,
-        'publish_toggle' => true,
-        'site_switcher' => true,
-        'cache' => true,
-        'environment' => true,
-        'user' => true,
+    /** @var list<string> */
+    private const array MODULES = [
+        'home',
+        'navigation',
+        'edit',
+        'publish_toggle',
+        'site_switcher',
+        'cache',
+        'environment',
+        'user',
     ];
 
     public function __construct(private readonly Access $access) {}
 
     public function isModuleEnabled(string $module, Bar $bar): bool
     {
-        if ($bar->isRemoved($module)) {
+        if (! in_array($module, self::MODULES, true) || $bar->isRemoved($module)) {
             return false;
-        }
-
-        $prefModules = Preference::get('admin_bar_modules');
-        if (is_array($prefModules) && array_key_exists($module, $prefModules)) {
-            return (bool) $prefModules[$module];
         }
 
         $configModules = config('statamic.admin-bar.modules', []);
@@ -64,15 +50,16 @@ final class BuiltInItems
             return (bool) $configModules[$module];
         }
 
-        $mode = $this->resolvedMode();
-        $defaults = $mode === 'full' ? self::FULL_DEFAULTS : self::MINIMAL_DEFAULTS;
+        if ($module === 'navigation') {
+            return $this->resolvedMode() === 'full';
+        }
 
-        return $defaults[$module] ?? false;
+        return true;
     }
 
     public function resolvedMode(): string
     {
-        $prefMode = Preference::get('admin_bar_mode');
+        $prefMode = $this->preference('admin_bar_mode');
         if (is_string($prefMode) && in_array($prefMode, ['minimal', 'full'], true)) {
             return $prefMode;
         }
@@ -86,7 +73,7 @@ final class BuiltInItems
     {
         if ($this->isModuleEnabled('home', $bar)) {
             $bar->link('home', __('Control Panel'))
-                ->url($this->cpStartUrl())
+                ->cpRoute('index')
                 ->icon('home')
                 ->section('start')
                 ->order(10);
@@ -118,7 +105,7 @@ final class BuiltInItems
     {
         $entity = $context->content;
 
-        if ($entity === null) {
+        if ($entity === null || ! $context->user->can('view', $entity)) {
             return null;
         }
 
@@ -135,18 +122,16 @@ final class BuiltInItems
             ? $entity->collection()->sites()
             : $entity->taxonomy()->sites();
 
-        $sites = SiteFacade::authorized()
-            ->filter(static fn (Site $site): bool => $allowedSites->contains($site->handle()));
+        $sites = SiteFacade::all()
+            ->filter(static fn (Site $site): bool => $allowedSites->contains($site->handle()) && (bool) $context->user->can('view', $site));
 
         $currentSite = $context->site;
         $status = (string) $entity->status();
-        $siteLabelPref = Preference::get('admin_bar_site_label', 'locale');
+        $siteLabelPref = $this->preference('admin_bar_site_label', 'locale');
 
-        $localizations = $sites->map(function (Site $site) use ($entity, $isEntry, $currentSite, $context, $showEdit, $showPublish): array {
+        $localizations = $sites->map(static function (Site $site) use ($entity, $currentSite, $context, $showEdit, $showPublish): array {
             $localized = $entity->in($site->handle());
-            $origin = $isEntry ? ($entity->origin() ?? $entity) : $entity;
-            $isOrigin = $localized !== null
-                && $localized->locale().$localized->id() === $origin->locale().$origin->id();
+            $canViewLocalized = $localized !== null && (bool) $context->user->can('view', $localized);
 
             $row = [
                 'site_handle' => $site->handle(),
@@ -154,10 +139,10 @@ final class BuiltInItems
                 'locale' => $site->locale(),
                 'short_locale' => $site->shortLocale(),
                 'is_current' => $site->handle() === $currentSite->handle(),
-                'is_origin' => $isOrigin,
+                'is_origin' => $localized !== null && $localized->isRoot(),
             ];
 
-            if ($localized !== null) {
+            if ($localized !== null && $canViewLocalized) {
                 $locStatus = (string) $localized->status();
                 $row['url'] = $localized->absoluteUrl();
                 $row['status'] = $locStatus;
@@ -171,9 +156,9 @@ final class BuiltInItems
                 if ($showPublish && $localized instanceof Entry && $context->user->can('edit', $localized) && $context->user->can('publish', $localized)) {
                     $row['update_url'] = route('statamic.admin-bar.entry.update', ['id' => $localized->id()]);
                 }
-            } else {
+            } elseif ($localized === null) {
                 $row['status'] = 'missing';
-                $row['localized_status'] = __('admin-bar::strings.missing');
+                $row['localized_status'] = __('statamic-admin-bar::strings.missing');
 
                 if ($showEdit && $context->user->can('edit', $entity)) {
                     $row['edit_url'] = $entity->editUrl();
@@ -186,9 +171,10 @@ final class BuiltInItems
         return [
             'type' => $isEntry ? 'entry' : 'term',
             'status' => $status,
-            'localized_status' => $status === 'missing' ? __('admin-bar::strings.missing') : __(ucfirst($status)),
+            'localized_status' => __(ucfirst($status)),
             'short_locale' => $currentSite->shortLocale(),
             'short_site_label' => $siteLabelPref === 'name' ? Initials::from($currentSite->name()) : null,
+            'new_tab' => (bool) config('statamic.admin-bar.new_tab', true),
             'show_edit' => $showEdit,
             'show_publish_toggle' => $showPublish && $isEntry,
             'show_site_switcher' => $showSwitcher && count($localizations) > 1,
@@ -262,7 +248,6 @@ final class BuiltInItems
         return [
             'label' => __('Cache'),
             'static_enabled' => $staticEnabled,
-            'clear_page_label' => __('admin-bar::strings.clear_current_page'),
             'clear_page_url' => $staticEnabled ? route('statamic.admin-bar.cache.clear', ['type' => 'static']) : null,
             'stats_url' => route('statamic.admin-bar.cache.stats'),
             'items' => $items,
@@ -283,8 +268,9 @@ final class BuiltInItems
         $avatar = $user->avatar();
         $avatarUrl = is_string($avatar) && $avatar !== '' ? $avatar : null;
 
-        $themePref = Preference::get('admin_bar_theme', Preference::get('admin_bar_dark_mode', 'system'));
+        $themePref = $this->preference('admin_bar_theme', 'system');
         $theme = in_array($themePref, ['light', 'dark', 'system'], true) ? $themePref : 'system';
+        $newTab = (bool) config('statamic.admin-bar.new_tab', true);
 
         return [
             'name' => $name,
@@ -304,7 +290,7 @@ final class BuiltInItems
                     'label' => __('Preferences'),
                     'url' => cp_route('preferences.user.edit'),
                     'icon' => 'settings',
-                    'new_tab' => (bool) config('statamic.admin-bar.new_tab', true),
+                    'new_tab' => $newTab,
                 ],
                 [
                     'id' => 'user.edit',
@@ -312,7 +298,7 @@ final class BuiltInItems
                     'label' => __('Edit User'),
                     'url' => $user->editUrl(),
                     'icon' => 'user',
-                    'new_tab' => (bool) config('statamic.admin-bar.new_tab', true),
+                    'new_tab' => $newTab,
                 ],
                 [
                     'id' => 'user.logout',
@@ -329,33 +315,41 @@ final class BuiltInItems
 
     private function registerCollections(Bar $bar, Context $context): void
     {
-        $siteHandle = $context->site->handle();
+        $site = $context->site;
+        $siteHandle = $site->handle();
+        $canViewSite = (bool) $context->user->can('view', $site);
         $collections = Collection::all()
-            ->filter(static fn (CollectionModel $collection): bool => (bool) $context->user->can("view {$collection->handle()} entries"));
+            ->filter(static fn (CollectionModel $collection): bool => (bool) $context->user->can('view', $collection));
 
         if ($collections->isEmpty()) {
             return;
         }
 
-        $bar->group('collections', __('Collections'), function (Group $group) use ($collections, $siteHandle, $context): void {
+        $bar->group('collections', __('Collections'), function (Group $group) use ($collections, $site, $siteHandle, $canViewSite, $context): void {
             /** @var CollectionModel $collection */
             foreach ($collections as $collection) {
                 $handle = $collection->handle();
+                $inSite = $collection->sites()->contains($siteHandle) && $canViewSite;
 
-                $group->group("collections.{$handle}", (string) $collection->title(), function (Group $sub) use ($collection, $handle, $siteHandle, $context): void {
-                    if ($context->user->can("create {$handle} entries") && $collection->sites()->contains($siteHandle)) {
+                $group->group("collections.{$handle}", (string) $collection->title(), function (Group $sub) use ($collection, $handle, $site, $siteHandle, $inSite, $context): void {
+                    if ($inSite && $context->user->can('create', [Entry::class, $collection, $site])) {
+                        $blueprints = $collection->entryBlueprints()->reject->hidden();
+
                         /** @var Blueprint $blueprint */
-                        foreach ($collection->entryBlueprints() as $blueprint) {
-                            $sub->link("collections.{$handle}.create.{$blueprint->handle()}", __('admin-bar::strings.create_entity', ['entity' => $blueprint->title()]))
+                        foreach ($blueprints as $blueprint) {
+                            $sub->link("collections.{$handle}.create.{$blueprint->handle()}", __('statamic-admin-bar::strings.create_entity', ['entity' => $blueprint->title()]))
                                 ->cpRoute('collections.entries.create', [$collection, $siteHandle, 'blueprint' => $blueprint->handle()])
                                 ->icon('plus-circle');
                         }
 
-                        $sub->divider();
+                        if ($blueprints->isNotEmpty()) {
+                            $sub->divider();
+                        }
                     }
 
-                    $sub->link("collections.{$handle}.all", __('admin-bar::strings.all_entries'))
-                        ->cpRoute('collections.show', [$collection, 'site' => $siteHandle]);
+                    $showParams = $inSite ? [$collection, 'site' => $siteHandle] : $collection;
+                    $sub->link("collections.{$handle}.all", __('statamic-admin-bar::strings.all_entries'))
+                        ->cpRoute('collections.show', $showParams);
                 })->icon('folder');
             }
         })
@@ -366,32 +360,39 @@ final class BuiltInItems
 
     private function registerTaxonomies(Bar $bar, Context $context): void
     {
-        $siteHandle = $context->site->handle();
+        $site = $context->site;
+        $siteHandle = $site->handle();
+        $canViewSite = (bool) $context->user->can('view', $site);
         $taxonomies = Taxonomy::all()
-            ->filter(static fn (TaxonomyModel $taxonomy): bool => (bool) $context->user->can("view {$taxonomy->handle()} terms"));
+            ->filter(static fn (TaxonomyModel $taxonomy): bool => (bool) $context->user->can('view', $taxonomy));
 
         if ($taxonomies->isEmpty()) {
             return;
         }
 
-        $bar->group('taxonomies', __('Taxonomies'), function (Group $group) use ($taxonomies, $siteHandle, $context): void {
+        $bar->group('taxonomies', __('Taxonomies'), function (Group $group) use ($taxonomies, $site, $siteHandle, $canViewSite, $context): void {
             /** @var TaxonomyModel $taxonomy */
             foreach ($taxonomies as $taxonomy) {
                 $handle = $taxonomy->handle();
+                $inSite = $taxonomy->sites()->contains($siteHandle) && $canViewSite;
 
-                $group->group("taxonomies.{$handle}", (string) $taxonomy->title(), function (Group $sub) use ($taxonomy, $handle, $siteHandle, $context): void {
-                    if ($context->user->can("create {$handle} terms") && $taxonomy->sites()->contains($siteHandle)) {
+                $group->group("taxonomies.{$handle}", (string) $taxonomy->title(), function (Group $sub) use ($taxonomy, $handle, $site, $siteHandle, $inSite, $context): void {
+                    if ($inSite && $context->user->can('create', [Term::class, $taxonomy, $site])) {
+                        $blueprints = $taxonomy->termBlueprints()->reject->hidden();
+
                         /** @var Blueprint $blueprint */
-                        foreach ($taxonomy->termBlueprints() as $blueprint) {
-                            $sub->link("taxonomies.{$handle}.create.{$blueprint->handle()}", __('admin-bar::strings.create_entity', ['entity' => $blueprint->title()]))
+                        foreach ($blueprints as $blueprint) {
+                            $sub->link("taxonomies.{$handle}.create.{$blueprint->handle()}", __('statamic-admin-bar::strings.create_entity', ['entity' => $blueprint->title()]))
                                 ->cpRoute('taxonomies.terms.create', [$taxonomy, $siteHandle, 'blueprint' => $blueprint->handle()])
                                 ->icon('plus-circle');
                         }
 
-                        $sub->divider();
+                        if ($blueprints->isNotEmpty()) {
+                            $sub->divider();
+                        }
                     }
 
-                    $sub->link("taxonomies.{$handle}.all", __('admin-bar::strings.all_terms'))
+                    $sub->link("taxonomies.{$handle}.all", __('statamic-admin-bar::strings.all_terms'))
                         ->cpRoute('taxonomies.show', $taxonomy);
                 })->icon('tag');
             }
@@ -403,23 +404,25 @@ final class BuiltInItems
 
     private function registerGlobals(Bar $bar, Context $context): void
     {
-        $siteHandle = $context->site->handle();
+        $site = $context->site;
+        $siteHandle = $site->handle();
+        $canViewSite = (bool) $context->user->can('view', $site);
         $globals = GlobalSet::all()
-            ->filter(static fn (GlobalSetModel $global): bool => (bool) $context->user->can("edit {$global->handle()} globals"));
+            ->filter(static fn (GlobalSetModel $global): bool => (bool) $context->user->can('view', $global));
 
         if ($globals->isEmpty()) {
             return;
         }
 
-        $bar->group('globals', __('Globals'), function (Group $group) use ($globals, $siteHandle): void {
+        $bar->group('globals', __('Globals'), function (Group $group) use ($globals, $siteHandle, $canViewSite): void {
             /** @var GlobalSetModel $global */
             foreach ($globals as $global) {
-                $url = $global->sites()->contains($siteHandle)
-                    ? cp_route('globals.variables.edit', [$global->handle(), 'site' => $siteHandle])
-                    : cp_route('globals.variables.edit', $global->handle());
+                $params = $canViewSite && $global->sites()->contains($siteHandle)
+                    ? [$global->handle(), 'site' => $siteHandle]
+                    : $global->handle();
 
                 $group->link("globals.{$global->handle()}", (string) $global->title())
-                    ->url($url)
+                    ->cpRoute('globals.variables.edit', $params)
                     ->icon('globe');
             }
         })
@@ -431,7 +434,7 @@ final class BuiltInItems
     private function registerAssets(Bar $bar, Context $context): void
     {
         $containers = AssetContainer::all()
-            ->filter(static fn (AssetContainerModel $container): bool => (bool) $context->user->can("view {$container->handle()} assets"));
+            ->filter(static fn (AssetContainerModel $container): bool => (bool) $context->user->can('view', $container));
 
         if ($containers->isEmpty()) {
             return;
@@ -464,7 +467,7 @@ final class BuiltInItems
 
     private function registerPreferenceLinks(Bar $bar): void
     {
-        $links = Preference::get('admin_bar_custom_links');
+        $links = $this->preference('admin_bar_custom_links');
 
         if (! is_array($links)) {
             return;
@@ -493,8 +496,8 @@ final class BuiltInItems
 
     private function isSafeLinkUrl(string $url): bool
     {
-        if (str_starts_with($url, '/')) {
-            return ! str_starts_with($url, '//');
+        if (preg_match('#^/(?![/\\\\])#', $url) === 1) {
+            return true;
         }
 
         $scheme = parse_url($url, PHP_URL_SCHEME);
@@ -502,12 +505,11 @@ final class BuiltInItems
         return is_string($scheme) && in_array(strtolower($scheme), ['http', 'https'], true);
     }
 
-    private function cpStartUrl(): string
+    private function preference(string $key, mixed $default = null): mixed
     {
-        $startPage = Preference::get('start_page', config('statamic.cp.start_page', 'dashboard'));
-        $startPage = is_string($startPage) ? trim($startPage, '/') : 'dashboard';
-        $cpBase = rtrim(cp_route('index'), '/');
+        /** @var array<string, mixed> $all */
+        $all = Blink::once('statamic-admin-bar-preferences', static fn (): array => Preference::all());
 
-        return $startPage === '' ? $cpBase : $cpBase.'/'.$startPage;
+        return Arr::get($all, $key, $default);
     }
 }

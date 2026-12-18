@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ElSchneider\StatamicAdminBar\Menu\Items;
 
 use Closure;
+use ElSchneider\StatamicAdminBar\Menu\Bar;
 use ElSchneider\StatamicAdminBar\Menu\Context;
 use ElSchneider\StatamicAdminBar\Menu\Group;
 
@@ -12,6 +13,8 @@ final class GroupItem extends Item
 {
     /** @var list<Item> */
     private array $children = [];
+
+    private int $dividerCount = 0;
 
     private ?string $url = null;
 
@@ -35,17 +38,23 @@ final class GroupItem extends Item
         return $this;
     }
 
-    /**
-     * @return list<Item>
-     */
-    public function children(): array
+    public function nextDividerId(): string
     {
-        return $this->children;
+        $this->dividerCount++;
+
+        return $this->id.'-divider-'.$this->dividerCount;
     }
 
     public function url(?string $url): self
     {
         $this->url = $url;
+
+        return $this;
+    }
+
+    public function cpRoute(string $name, mixed $parameters = []): self
+    {
+        $this->url = cp_route($name, $parameters);
 
         return $this;
     }
@@ -75,6 +84,27 @@ final class GroupItem extends Item
         return null;
     }
 
+    /**
+     * @return list<Item>|null
+     */
+    public function findChildChain(string $id): ?array
+    {
+        foreach ($this->children as $child) {
+            if ($child->id() === $id) {
+                return [$child];
+            }
+
+            if ($child instanceof self) {
+                $chain = $child->findChildChain($id);
+                if ($chain !== null) {
+                    return [$child, ...$chain];
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function removeChild(string $id): void
     {
         $this->children = array_values(array_filter(
@@ -96,7 +126,7 @@ final class GroupItem extends Item
     {
         $resolved = [];
 
-        foreach ($this->children as $child) {
+        foreach (Bar::sortItems($this->children) as $child) {
             if (! $child->isVisible($context)) {
                 continue;
             }
@@ -122,7 +152,9 @@ final class GroupItem extends Item
             array_pop($resolved);
         }
 
-        if ($resolved === [] && ($this->url === null || $this->url === '')) {
+        $hasUrl = $this->url !== null && $this->url !== '';
+
+        if ($resolved === [] && ! $hasUrl) {
             return null;
         }
 
@@ -133,8 +165,8 @@ final class GroupItem extends Item
             'type' => 'group',
             'label' => $this->label,
             'icon' => $this->icon,
-            'url' => $this->url,
-            'new_tab' => $this->url !== null ? $newTab : null,
+            'url' => $hasUrl ? $this->url : null,
+            'new_tab' => $hasUrl ? $newTab : null,
             'class' => $this->class,
             'items' => $resolved,
         ], static fn (mixed $value): bool => $value !== null);

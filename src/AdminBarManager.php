@@ -49,9 +49,12 @@ final class AdminBarManager
     {
         $bar = $this->buildBar($context);
         $items = $bar->resolve($context);
+        $locale = app()->getLocale();
+        $isRtl = str_starts_with(strtolower($locale), 'ar') || str_starts_with(strtolower($locale), 'he') || str_starts_with(strtolower($locale), 'fa');
 
         return [
             'mode' => $this->builtInItems->resolvedMode(),
+            'dir' => $isRtl ? 'rtl' : 'ltr',
             'csrf_token' => csrf_token(),
             'site' => [
                 'handle' => $context->site->handle(),
@@ -66,15 +69,17 @@ final class AdminBarManager
             'user' => $this->builtInItems->buildUserPayload($bar, $context),
             'labels' => [
                 'edit' => __('Edit'),
-                'switch_site' => __('admin-bar::strings.switch_site'),
+                'publish' => __('Published'),
+                'switch_site' => __('statamic-admin-bar::strings.switch_site'),
                 'roles' => __('Roles'),
                 'groups' => __('Groups'),
                 'super_admin' => __('Super Admin'),
-                'clear_current_page' => __('admin-bar::strings.clear_current_page'),
-                'clear_all_type' => __('admin-bar::strings.clear_all_type'),
-                'session_expired' => __('admin-bar::strings.session_expired'),
-                'login' => __('Log in'),
-                'dismiss' => __('admin-bar::strings.dismiss'),
+                'clear_current_page' => __('statamic-admin-bar::strings.clear_current_page'),
+                'clear_all_type' => __('statamic-admin-bar::strings.clear_all_type'),
+                'dismiss' => __('statamic-admin-bar::strings.dismiss'),
+                'action_failed' => __('statamic-admin-bar::strings.action_failed'),
+                'cache_clear_failed' => __('statamic-admin-bar::strings.cache_clear_failed'),
+                'entry_update_failed' => __('statamic-admin-bar::strings.entry_update_failed'),
             ],
         ];
     }
