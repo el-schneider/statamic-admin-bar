@@ -20,13 +20,17 @@
     --color-ab-accent: var(--ab-accent);
     --color-ab-accent-fg: var(--ab-accent-fg);
     --color-ab-success-bg: var(--ab-success-bg);
+    --color-ab-success-bg-hover: var(--ab-success-bg-hover);
     --color-ab-success-fg: var(--ab-success-fg);
     --color-ab-success-dot: var(--ab-success-dot);
     --color-ab-warning-bg: var(--ab-warning-bg);
+    --color-ab-warning-bg-hover: var(--ab-warning-bg-hover);
     --color-ab-warning-fg: var(--ab-warning-fg);
     --color-ab-warning-dot: var(--ab-warning-dot);
     --color-ab-danger-bg: var(--ab-danger-bg);
+    --color-ab-danger-bg-hover: var(--ab-danger-bg-hover);
     --color-ab-danger-fg: var(--ab-danger-fg);
+    --color-ab-danger-dot: var(--ab-danger-dot);
 }
 
 :host {
@@ -49,13 +53,17 @@
     --ab-accent: #18181b;
     --ab-accent-fg: #fafafa;
     --ab-success-bg: #dcfce7;
+    --ab-success-bg-hover: #bbf7d0;
     --ab-success-fg: #166534;
     --ab-success-dot: #16a34a;
     --ab-warning-bg: #fef3c7;
+    --ab-warning-bg-hover: #fde68a;
     --ab-warning-fg: #92400e;
     --ab-warning-dot: #d97706;
     --ab-danger-bg: #fee2e2;
+    --ab-danger-bg-hover: #fecaca;
     --ab-danger-fg: #b91c1c;
+    --ab-danger-dot: #dc2626;
 
     color: var(--ab-fg);
     font-family: var(--font-sans);
@@ -70,17 +78,21 @@
     --ab-surface: #18181b;
     --ab-surface-hover: #27272a;
     --ab-muted: #a1a1aa;
-    --ab-border: #27272a;
+    --ab-border: #3f3f46;
     --ab-accent: #fafafa;
     --ab-accent-fg: #18181b;
     --ab-success-bg: #052e16;
+    --ab-success-bg-hover: #14532d;
     --ab-success-fg: #86efac;
     --ab-success-dot: #22c55e;
     --ab-warning-bg: #451a03;
+    --ab-warning-bg-hover: #78350f;
     --ab-warning-fg: #fcd34d;
     --ab-warning-dot: #f59e0b;
     --ab-danger-bg: #450a0a;
+    --ab-danger-bg-hover: #7f1d1d;
     --ab-danger-fg: #fca5a5;
+    --ab-danger-dot: #ef4444;
 
     color-scheme: dark;
 }

@@ -90,7 +90,6 @@ export interface CacheMenuItem {
     label: string;
     icon: string;
     url: string;
-    supports_current_page: boolean;
 }
 
 export interface CachePayload {
@@ -123,23 +122,26 @@ export interface UserPayload {
 }
 
 export interface BarLabels {
+    admin_bar: string;
     edit: string;
-    publish: string;
+    published: string;
     draft: string;
     click_to_publish: string;
     click_to_unpublish: string;
     switch_site: string;
     localizations: string;
     localizations_hint: string;
-    this_page: string;
+    create_localization: string;
+    current_url: string;
     site_caches: string;
+    cache_options: string;
     roles: string;
     groups: string;
     super_admin: string;
-    clear_current_page: string;
-    clear_current_page_hint: string;
+    clear_url_cache: string;
+    clear_url_cache_hint: string;
     clear_all_caches: string;
-    clear_all_type: string;
+    clear: string;
     hide_bar: string;
     show_bar: string;
     dismiss: string;

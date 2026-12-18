@@ -185,7 +185,7 @@ import { computed, ref, watchEffect } from 'vue';
 const props = withDefaults(
     defineProps<{
         name?: string | null;
-        size?: 'xs' | 'sm' | 'md';
+        size?: '2xs' | 'xs' | 'sm';
     }>(),
     {
         name: null,
@@ -196,11 +196,11 @@ const props = withDefaults(
 const svgHost = ref<HTMLElement>();
 
 const sizeClass = computed(() => {
+    if (props.size === '2xs') {
+        return 'h-[11px] w-[11px] shrink-0';
+    }
     if (props.size === 'xs') {
         return 'h-3 w-3 shrink-0';
-    }
-    if (props.size === 'md') {
-        return 'h-4 w-4 shrink-0';
     }
 
     return 'h-[13px] w-[13px] shrink-0';

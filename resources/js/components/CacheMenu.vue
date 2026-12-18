@@ -8,36 +8,29 @@
             <button
                 type="button"
                 :disabled="busy !== null"
-                :title="`${labels.clear_current_page} (${currentPath}) — ${labels.clear_current_page_hint}`"
-                :aria-label="labels.clear_current_page"
-                class="inline-flex cursor-pointer items-center gap-1 px-1.5 text-[12px] leading-none font-medium text-ab-fg transition-colors outline-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
+                :title="`${labels.clear_url_cache} (${currentPath}) — ${labels.clear_url_cache_hint}`"
+                class="inline-flex cursor-pointer items-center gap-1 px-1.5 text-[12px] leading-none font-medium text-ab-fg transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
                 @click="clearCurrentPage"
             >
                 <BarIcon
                     :name="busy === 'static-page' ? 'loader' : 'rotate-ccw'"
                     :class="busy === 'static-page' ? 'animate-spin' : ''"
                 />
-                <span class="sr-only lg:not-sr-only">{{ labels.clear_current_page }}</span>
+                <span class="sr-only lg:not-sr-only">{{ labels.clear_url_cache }}</span>
             </button>
 
             <PopoverTrigger
                 ref="cacheTriggerRef"
-                :title="`${cache.label} — ${labels.site_caches}`"
+                :title="labels.cache_options"
                 :aria-label="cache.label"
-                class="inline-flex cursor-pointer items-center border-s border-ab-border px-1.5 text-ab-muted transition-colors outline-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
+                class="inline-flex cursor-pointer items-center border-s border-ab-border px-1.5 text-ab-muted transition-colors outline-none select-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
             >
                 <BarIcon name="chevron-down" size="xs" />
             </PopoverTrigger>
         </div>
 
         <!-- Single cache menu button when static caching is disabled -->
-        <PopoverTrigger
-            v-else
-            ref="cacheTriggerRef"
-            :title="`${cache.label} — ${labels.site_caches}`"
-            :aria-label="cache.label"
-            class="ab-trigger-bordered"
-        >
+        <PopoverTrigger v-else ref="cacheTriggerRef" :title="labels.cache_options" class="ab-trigger-bordered">
             <BarIcon name="database" />
             <span class="sr-only lg:not-sr-only">{{ cache.label }}</span>
             <BarIcon name="chevron-down" size="xs" class="text-ab-muted" />
@@ -50,10 +43,10 @@
                 class="ab-panel min-w-[295px]"
                 @pointer-down-outside="onCacheOutside"
             >
-                <!-- Section 1: Current Page Static Cache -->
+                <!-- Section 1: Current URL Static Cache -->
                 <template v-if="cache.static_enabled && cache.clear_page_url">
-                    <div class="px-2 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ab-muted">
-                        {{ labels.this_page }}
+                    <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-ab-muted">
+                        {{ labels.current_url }}
                     </div>
 
                     <button
@@ -68,24 +61,22 @@
                                 :class="['mt-0.5 text-ab-fg', busy === 'static-page' ? 'animate-spin' : '']"
                             />
                             <span class="min-w-0">
-                                <span class="block text-sm font-medium text-ab-fg">{{
-                                    labels.clear_current_page
-                                }}</span>
-                                <span class="block text-xs text-ab-muted">{{ labels.clear_current_page_hint }}</span>
+                                <span class="block text-sm font-medium text-ab-fg">{{ labels.clear_url_cache }}</span>
+                                <span class="block text-xs text-ab-muted">{{ labels.clear_url_cache_hint }}</span>
                             </span>
                         </span>
                         <span
-                            class="mt-0.5 max-w-[100px] shrink-0 truncate rounded-sm border border-ab-border px-1.5 py-0.5 font-mono text-[11px] text-ab-muted"
+                            class="mt-0.5 max-w-[100px] shrink-0 truncate rounded-sm border border-ab-border px-1.5 py-0.5 font-mono text-xs text-ab-muted"
                         >
                             {{ currentPath }}
                         </span>
                     </button>
 
-                    <div class="my-1.5 h-px bg-ab-border" />
+                    <div class="my-1 h-px bg-ab-border" />
                 </template>
 
                 <!-- Section 2: Entire Site Caches -->
-                <div class="px-2 pt-0.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ab-muted">
+                <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-ab-muted">
                     {{ labels.site_caches }}
                 </div>
 
@@ -107,19 +98,19 @@
                     <button
                         type="button"
                         :disabled="busy !== null"
-                        :title="`${labels.clear_all_type}: ${item.label}`"
-                        :aria-label="`${labels.clear_all_type}: ${item.label}`"
-                        class="inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-2 text-xs font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:opacity-50"
+                        :title="`${labels.clear}: ${item.label}`"
+                        :aria-label="`${labels.clear}: ${item.label}`"
+                        class="inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-2 text-xs font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
                         @click="runClear(item.id, item.url)"
                     >
                         <BarIcon v-if="busy === item.id" name="loader" size="xs" class="animate-spin" />
-                        <span>{{ labels.clear_all_type }}</span>
+                        <span>{{ labels.clear }}</span>
                     </button>
                 </div>
 
                 <!-- Destructive Footer: Clear All Caches -->
                 <template v-if="clearAllItem">
-                    <div class="my-1.5 h-px bg-ab-border" />
+                    <div class="my-1 h-px bg-ab-border" />
 
                     <button
                         type="button"
@@ -131,7 +122,7 @@
                             :name="busy === clearAllItem.id ? 'loader' : 'trash-2'"
                             :class="busy === clearAllItem.id ? 'animate-spin' : ''"
                         />
-                        <span>{{ labels.clear_all_caches }}</span>
+                        <span>{{ clearAllItem.label }}</span>
                     </button>
                 </template>
             </PopoverContent>

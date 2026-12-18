@@ -7,9 +7,9 @@
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-1.5 text-[11px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+            class="inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-1.5 text-xs leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
         >
-            <BarIcon name="pencil" size="xs" class="h-[11px] w-[11px]" />
+            <BarIcon name="pencil" size="2xs" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
@@ -19,25 +19,17 @@
             type="button"
             role="switch"
             :aria-checked="localPublished"
+            :aria-label="labels.published"
             :disabled="toggling"
             :title="`${publishStatusLabel} — ${localPublished ? labels.click_to_unpublish : labels.click_to_publish}`"
             :class="[
-                'inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[12px] leading-none font-medium whitespace-nowrap transition-[filter,opacity] outline-none select-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
-                localPublished
-                    ? 'border-ab-success-dot/25 bg-ab-success-bg text-ab-success-fg'
-                    : 'border-ab-warning-dot/30 bg-ab-warning-bg text-ab-warning-fg',
+                'inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[12px] leading-none font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
+                publishPillClass,
             ]"
             @click="handleToggle(!localPublished)"
         >
-            <BarIcon v-if="toggling" name="loader" size="xs" class="h-[10px] w-[10px] animate-spin" />
-            <span
-                v-else
-                :class="[
-                    'h-[6px] w-[6px] shrink-0 rounded-full',
-                    localPublished ? 'bg-ab-success-dot' : 'border-[1.5px] border-ab-warning-dot bg-transparent',
-                ]"
-                aria-hidden="true"
-            />
+            <BarIcon v-if="toggling" name="loader" size="2xs" class="animate-spin" />
+            <span v-else :class="['h-[6px] w-[6px] shrink-0 rounded-full', publishDotClass]" aria-hidden="true" />
             <span class="sr-only md:not-sr-only">{{ publishStatusLabel }}</span>
         </button>
         <StatusPill
@@ -52,11 +44,11 @@
             <PopoverTrigger
                 ref="switcherTriggerRef"
                 :title="`${labels.localizations} — ${labels.localizations_hint}`"
-                :aria-label="labels.switch_site"
+                :aria-label="`${labels.switch_site} (${entry.short_site_label ?? entry.short_locale})`"
                 class="ab-trigger-bordered"
             >
                 <BarIcon name="globe" />
-                <span class="text-[11px] font-semibold uppercase tracking-wide">
+                <span class="text-xs leading-none font-semibold uppercase tracking-wide">
                     {{ entry.short_site_label ?? entry.short_locale }}
                 </span>
                 <BarIcon name="chevron-down" size="xs" class="text-ab-muted" />
@@ -69,21 +61,21 @@
                     class="ab-panel min-w-[300px]"
                     @pointer-down-outside="onSwitcherOutside"
                 >
-                    <div class="px-2 pt-1 pb-1.5">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-ab-muted">
+                    <div class="px-2 py-1">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-ab-muted">
                             {{ labels.localizations }}
                         </div>
                         <div class="text-xs text-ab-muted">{{ labels.localizations_hint }}</div>
                     </div>
 
-                    <div class="mb-1 h-px bg-ab-border" />
+                    <div class="my-1 h-px bg-ab-border" />
 
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_52px] items-center gap-x-2.5 gap-y-0.5">
                         <template v-for="loc in entry.localizations" :key="loc.site_handle">
                             <div
                                 :class="[
                                     'col-span-4 grid grid-cols-subgrid items-center rounded-sm px-2 py-1.5 text-sm transition-colors',
-                                    loc.is_current ? 'bg-ab-surface-hover font-medium' : 'hover:bg-ab-surface-hover/60',
+                                    loc.is_current ? 'bg-ab-surface-hover font-medium' : 'hover:bg-ab-surface-hover',
                                 ]"
                             >
                                 <div class="flex min-w-0 items-center gap-1.5">
@@ -115,16 +107,15 @@
                                         :aria-label="`${labels.switch_site}: ${loc.site_name}`"
                                         class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                                     >
-                                        <BarIcon name="external-link" size="xs" />
+                                        <BarIcon name="arrow-left-right" size="xs" />
                                     </a>
                                     <a
                                         v-if="loc.edit_url"
                                         :href="loc.edit_url"
                                         :target="entry.new_tab ? '_blank' : undefined"
                                         :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
-                                        :aria-current="loc.is_current ? 'page' : undefined"
-                                        :title="`${labels.edit}: ${loc.site_name}`"
-                                        :aria-label="`${labels.edit}: ${loc.site_name}`"
+                                        :title="`${loc.status === 'missing' ? labels.create_localization : labels.edit}: ${loc.site_name}`"
+                                        :aria-label="`${loc.status === 'missing' ? labels.create_localization : labels.edit}: ${loc.site_name}`"
                                         class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                                     >
                                         <BarIcon
@@ -168,7 +159,45 @@ const publishStatusLabel = computed(() => {
         return current.value.localized_status;
     }
 
-    return localPublished.value ? props.labels.publish : props.labels.draft;
+    return localPublished.value ? props.labels.published : props.labels.draft;
+});
+
+const publishStatusVariant = computed<'success' | 'warning' | 'danger'>(() => {
+    if (localPublished.value === Boolean(current.value?.published)) {
+        if (current.value?.status === 'expired') {
+            return 'danger';
+        }
+        if (current.value?.status === 'scheduled' || current.value?.status === 'draft') {
+            return 'warning';
+        }
+    }
+
+    return localPublished.value ? 'success' : 'warning';
+});
+
+const publishPillClass = computed(() => {
+    if (publishStatusVariant.value === 'danger') {
+        return 'border-ab-danger-dot/30 bg-ab-danger-bg text-ab-danger-fg hover:bg-ab-danger-bg-hover';
+    }
+    if (publishStatusVariant.value === 'warning') {
+        return 'border-ab-warning-dot/30 bg-ab-warning-bg text-ab-warning-fg hover:bg-ab-warning-bg-hover';
+    }
+
+    return 'border-ab-success-dot/25 bg-ab-success-bg text-ab-success-fg hover:bg-ab-success-bg-hover';
+});
+
+const publishDotClass = computed(() => {
+    if (!localPublished.value) {
+        return 'border-[1.5px] border-ab-warning-dot bg-transparent';
+    }
+    if (publishStatusVariant.value === 'danger') {
+        return 'bg-ab-danger-dot';
+    }
+    if (publishStatusVariant.value === 'warning') {
+        return 'bg-ab-warning-dot';
+    }
+
+    return 'bg-ab-success-dot';
 });
 
 watch(

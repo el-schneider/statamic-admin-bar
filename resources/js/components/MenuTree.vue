@@ -19,7 +19,10 @@
         <DropdownMenuItem
             v-else-if="item.type === 'group' && item.url"
             as-child
-            :class="['ab-menu-item', item.class === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+            :class="[
+                'ab-menu-item',
+                item.class === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+            ]"
         >
             <a
                 :href="item.url"
@@ -34,7 +37,10 @@
         <DropdownMenuItem
             v-else-if="item.type === 'link'"
             as-child
-            :class="['ab-menu-item', item.class === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+            :class="[
+                'ab-menu-item',
+                item.class === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+            ]"
         >
             <a
                 :href="item.url"
@@ -50,7 +56,10 @@
         <DropdownMenuItem
             v-else-if="item.type === 'action'"
             :disabled="busyId === item.id"
-            :class="['ab-menu-item', item.variant === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+            :class="[
+                'ab-menu-item',
+                item.variant === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+            ]"
             @select="$emit('action', item)"
         >
             <BarIcon

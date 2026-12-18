@@ -90,9 +90,9 @@ final class ServiceProvider extends AddonServiceProvider
     private function registerPermissions(): void
     {
         Permission::extend(static function (): void {
-            Permission::group('admin_bar', __('Admin Bar'), static function (): void {
+            Permission::group('admin_bar', __('statamic-admin-bar::strings.admin_bar'), static function (): void {
                 Permission::register('view admin bar')
-                    ->label(__('View Admin Bar'));
+                    ->label(__('statamic-admin-bar::strings.view_admin_bar'));
             });
         });
     }
@@ -103,7 +103,7 @@ final class ServiceProvider extends AddonServiceProvider
         $preferences = Preference::getFacadeRoot();
 
         $preferences->extend(static function (Preferences $preferences): void {
-            $preferences->tab('admin_bar', __('Admin Bar'), static function (Preferences $tab): void {
+            $preferences->tab('admin_bar', __('statamic-admin-bar::strings.admin_bar'), static function (Preferences $tab): void {
                 $tab->register('admin_bar_enabled', [
                     'type' => 'toggle',
                     'display' => __('statamic-admin-bar::strings.enabled'),

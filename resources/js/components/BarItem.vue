@@ -24,7 +24,7 @@
         :target="item.new_tab ? '_blank' : undefined"
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
         :title="item.label"
-        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg']"
     >
         <BarIcon v-if="item.icon" :name="item.icon" />
         <span :class="item.icon ? 'sr-only sm:not-sr-only' : ''">{{ item.label }}</span>
@@ -37,7 +37,7 @@
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
         :title="item.label"
         :aria-label="item.id === 'home' ? item.label : undefined"
-        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+        :class="['ab-trigger', item.class === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg']"
     >
         <BarIcon v-if="item.icon" :name="item.icon" />
         <span v-if="item.id !== 'home'" :class="item.icon ? 'sr-only sm:not-sr-only' : ''">{{ item.label }}</span>
@@ -49,7 +49,10 @@
         type="button"
         :disabled="busyId === item.id"
         :title="item.label"
-        :class="['ab-trigger-bordered', item.variant === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+        :class="[
+            'ab-trigger-bordered',
+            item.variant === 'destructive' ? 'text-ab-danger-fg hover:bg-ab-danger-bg' : 'text-ab-fg',
+        ]"
         @click="$emit('action', item)"
     >
         <BarIcon
@@ -65,9 +68,10 @@
         :href="item.url"
         :target="item.new_tab ? '_blank' : undefined"
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
+        :title="item.title || undefined"
         class="inline-flex items-center rounded-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
     >
-        <StatusPill :label="item.label" :variant="item.variant" :icon="item.icon" :title="item.title" />
+        <StatusPill :label="item.label" :variant="item.variant" :icon="item.icon" />
     </a>
 
     <StatusPill

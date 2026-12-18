@@ -146,7 +146,7 @@ final class CacheController extends Controller
     private function getApplicationCacheStats(): array
     {
         $driver = (string) config('cache.default', 'file');
-        $driver = $driver === 'statamic' ? 'file (statamic)' : $driver;
+        $driver = $driver === 'statamic' ? 'file (Statamic)' : $driver;
 
         return ['driver' => $driver];
     }

@@ -2,6 +2,8 @@ import type { ThemePreference } from '@/types';
 
 const THEME_KEY = 'statamic-admin-bar-theme';
 const COLLAPSED_KEY = 'statamic-admin-bar-collapsed';
+const DIR_KEY = 'statamic-admin-bar-dir';
+const SHOW_LABEL_KEY = 'statamic-admin-bar-show-label';
 
 export function readStorage(key: string): string | null {
     try {
@@ -84,4 +86,17 @@ export function saveCollapsed(collapsed: boolean): void {
     } else {
         removeStorage(COLLAPSED_KEY);
     }
+}
+
+export function saveCollapsedMeta(dir: 'ltr' | 'rtl', showBarLabel: string): void {
+    writeStorage(DIR_KEY, dir);
+    writeStorage(SHOW_LABEL_KEY, showBarLabel);
+}
+
+export function readCollapsedDir(): 'ltr' | 'rtl' {
+    return readStorage(DIR_KEY) === 'rtl' ? 'rtl' : 'ltr';
+}
+
+export function readShowBarLabel(): string {
+    return readStorage(SHOW_LABEL_KEY) || 'Show admin bar';
 }

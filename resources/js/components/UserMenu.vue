@@ -77,7 +77,12 @@
                     v-for="item in user.items"
                     :key="item.id"
                     as-child
-                    :class="['ab-menu-item', item.class === 'destructive' ? 'text-ab-danger-fg' : 'text-ab-fg']"
+                    :class="[
+                        'ab-menu-item',
+                        item.class === 'destructive'
+                            ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg'
+                            : 'text-ab-fg',
+                    ]"
                 >
                     <a
                         :href="item.url"

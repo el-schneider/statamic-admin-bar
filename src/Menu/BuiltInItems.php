@@ -72,7 +72,7 @@ final class BuiltInItems
     public function registerItems(Bar $bar, Context $context): void
     {
         if ($this->isModuleEnabled('home', $bar)) {
-            $bar->link('home', __('Control Panel'))
+            $bar->link('home', __('statamic-admin-bar::strings.control_panel'))
                 ->cpRoute('index')
                 ->icon('home')
                 ->section('start')
@@ -92,7 +92,7 @@ final class BuiltInItems
             $env = (string) config('app.env', 'production');
             $bar->badge('environment', ucfirst($env))
                 ->variant($env === 'production' ? 'success' : 'warning')
-                ->title(__('Environment'))
+                ->title(__('statamic-admin-bar::strings.environment'))
                 ->section('end')
                 ->order(80);
         }
@@ -205,7 +205,6 @@ final class BuiltInItems
                 'label' => __('Static Page Cache'),
                 'icon' => 'file-text',
                 'url' => route('statamic.admin-bar.cache.clear', ['type' => 'static']),
-                'supports_current_page' => true,
             ];
         }
 
@@ -215,7 +214,6 @@ final class BuiltInItems
             'label' => __('Content Stache'),
             'icon' => 'database',
             'url' => route('statamic.admin-bar.cache.clear', ['type' => 'stache']),
-            'supports_current_page' => false,
         ];
 
         $items[] = [
@@ -224,7 +222,6 @@ final class BuiltInItems
             'label' => __('Application Cache'),
             'icon' => 'layers',
             'url' => route('statamic.admin-bar.cache.clear', ['type' => 'application']),
-            'supports_current_page' => false,
         ];
 
         $items[] = [
@@ -233,16 +230,14 @@ final class BuiltInItems
             'label' => __('Image Cache'),
             'icon' => 'image',
             'url' => route('statamic.admin-bar.cache.clear', ['type' => 'image']),
-            'supports_current_page' => false,
         ];
 
         $items[] = [
             'id' => 'all',
             'type' => 'all',
-            'label' => __('Clear All'),
+            'label' => __('statamic-admin-bar::strings.clear_all_caches'),
             'icon' => 'trash-2',
             'url' => route('statamic.admin-bar.cache.clear', ['type' => 'all']),
-            'supports_current_page' => false,
         ];
 
         return [
@@ -303,7 +298,7 @@ final class BuiltInItems
                 [
                     'id' => 'user.logout',
                     'type' => 'link',
-                    'label' => __('Logout'),
+                    'label' => __('Log out'),
                     'url' => cp_route('logout'),
                     'icon' => 'log-out',
                     'new_tab' => false,

@@ -41,7 +41,7 @@
             <!-- Loaded Admin Bar -->
             <nav
                 v-else-if="data"
-                aria-label="Admin Bar"
+                :aria-label="data.labels.admin_bar"
                 class="flex w-full items-center gap-0.5 border-b border-ab-border bg-ab-bg px-1.5 text-ab-fg"
                 :style="{ height }"
             >
@@ -61,19 +61,11 @@
                 <div class="ms-auto flex shrink-0 items-center gap-1">
                     <EntryActions v-if="data.entry" :entry="data.entry" :labels="data.labels" />
 
-                    <span
-                        v-if="data.entry && (data.cache || data.items.end.length > 0 || data.user)"
-                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
-                        aria-hidden="true"
-                    />
+                    <span v-if="data.entry" class="mx-1 h-[14px] w-px shrink-0 bg-ab-border" aria-hidden="true" />
 
                     <CacheMenu v-if="data.cache" :cache="data.cache" :labels="data.labels" />
 
-                    <span
-                        v-if="data.cache && (data.items.end.length > 0 || data.user)"
-                        class="mx-1 h-[14px] w-px shrink-0 bg-ab-border"
-                        aria-hidden="true"
-                    />
+                    <span v-if="data.cache" class="mx-1 h-[14px] w-px shrink-0 bg-ab-border" aria-hidden="true" />
 
                     <div v-if="data.items.end.length > 0" class="flex items-center gap-1">
                         <BarItem
@@ -133,12 +125,13 @@
                     <span>{{ toast.description }}</span>
                     <button
                         type="button"
+                        :title="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
                         :aria-label="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
                         :class="[
-                            'inline-flex h-[20px] w-[20px] shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent',
+                            'inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent',
                             toast.variant === 'error'
-                                ? 'text-ab-danger-fg/70 hover:text-ab-danger-fg'
-                                : 'text-ab-muted hover:text-ab-fg',
+                                ? 'text-ab-danger-fg/70 hover:bg-ab-danger-bg-hover hover:text-ab-danger-fg'
+                                : 'text-ab-muted hover:bg-ab-surface-hover hover:text-ab-fg',
                         ]"
                         @click="dismissToast(toast.id)"
                     >
@@ -154,9 +147,12 @@
 import { currentPageUrl, extractErrorMessage, HttpError, requestJson, setCsrfToken } from '@/lib/http';
 import {
     clearBarState,
+    readCollapsedDir,
+    readShowBarLabel,
     readThemePreference,
     resolveIsDark,
     saveCollapsed,
+    saveCollapsedMeta,
     saveHeight,
     saveThemePreference,
 } from '@/lib/storage';
@@ -197,8 +193,8 @@ const busyActionId = ref<string | null>(null);
 const themePref = ref<ThemePreference>(readThemePreference());
 const isDark = ref(props.initialDark);
 
-const dir = computed<'ltr' | 'rtl'>(() => data.value?.dir ?? 'ltr');
-const showBarLabel = computed(() => data.value?.labels.show_bar ?? 'Show admin bar');
+const dir = computed<'ltr' | 'rtl'>(() => data.value?.dir ?? readCollapsedDir());
+const showBarLabel = computed(() => data.value?.labels.show_bar ?? readShowBarLabel());
 
 const { toasts, pushToast, dismissToast, queueDeferredToast, flushDeferredToasts } = useToasts();
 
@@ -213,7 +209,7 @@ function applyHostGeometry(isCollapsed: boolean): void {
     if (isCollapsed) {
         props.hostElement.dataset.collapsed = '1';
         props.hostElement.style.cssText =
-            'position:fixed;top:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
+            'position:fixed;top:0;inset-inline-end:0;z-index:99999;height:0;width:0;overflow:visible';
         document.documentElement.style.removeProperty('--admin-bar-height');
     } else {
         delete props.hostElement.dataset.collapsed;
@@ -282,7 +278,7 @@ async function runAction(item: ActionBarItem): Promise<void> {
             pushToast(response.message, 'success');
         }
     } catch (error: unknown) {
-        const fallback = data.value?.labels.action_failed ?? 'Action failed.';
+        const fallback = data.value?.labels.action_failed ?? 'Action failed';
         pushToast(extractErrorMessage(error, fallback), 'error');
     } finally {
         if (!reloading) {
@@ -314,6 +310,7 @@ async function loadBarData(): Promise<void> {
         }
 
         data.value = response;
+        saveCollapsedMeta(response.dir, response.labels.show_bar);
         setCsrfToken(response.csrf_token);
         if (!collapsed.value) {
             applyHostGeometry(false);
