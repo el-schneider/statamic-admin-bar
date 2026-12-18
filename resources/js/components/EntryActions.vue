@@ -1,5 +1,5 @@
 <template>
-    <div class="flex items-center gap-1.5">
+    <div class="flex items-center gap-1">
         <!-- Edit current entry or term -->
         <a
             v-if="entry.show_edit && current?.edit_url"
@@ -98,17 +98,17 @@
         </PopoverRoot>
 
         <!-- Publish Toggle -->
-        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1.5 ps-0.5">
+        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1 ps-0.5">
             <SwitchRoot
                 :model-value="localPublished"
                 :disabled="toggling"
                 :aria-label="labels.publish"
                 :title="`${labels.publish}: ${current.localized_status ?? ''}`"
-                class="relative inline-flex h-[18px] w-[32px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
+                class="relative inline-flex h-[16px] w-[28px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
                 @update:model-value="handleToggle"
             >
                 <SwitchThumb
-                    class="pointer-events-none block h-[14px] w-[14px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[15px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[15px]"
+                    class="pointer-events-none block h-[12px] w-[12px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[13px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[13px]"
                 />
             </SwitchRoot>
             <StatusPill

@@ -203,7 +203,7 @@ const sizeClass = computed(() => {
         return 'h-4 w-4 shrink-0';
     }
 
-    return 'h-[14px] w-[14px] shrink-0';
+    return 'h-[13px] w-[13px] shrink-0';
 });
 
 const iconComponent = computed<Component | null>(() => (props.name ? (ICONS[props.name] ?? null) : null));

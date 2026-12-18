@@ -3,14 +3,14 @@
         <!-- Joined split button when static caching is active: left clears this page, right opens all caches -->
         <div
             v-if="cache.static_enabled && cache.clear_page_url"
-            class="inline-flex h-[28px] items-stretch overflow-hidden rounded-sm border border-ab-border"
+            class="inline-flex h-[24px] items-stretch overflow-hidden rounded-sm border border-ab-border"
         >
             <button
                 type="button"
                 :disabled="busy !== null"
                 :title="`${labels.clear_current_page} (${currentPath})`"
                 :aria-label="labels.clear_current_page"
-                class="inline-flex cursor-pointer items-center gap-1.5 px-2 text-sm font-medium text-ab-fg transition-colors outline-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
+                class="inline-flex cursor-pointer items-center gap-1 px-1.5 text-[12px] leading-none font-medium text-ab-fg transition-colors outline-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
                 @click="clearCurrentPage"
             >
                 <BarIcon
@@ -24,7 +24,7 @@
                 ref="cacheTriggerRef"
                 :title="cache.label"
                 :aria-label="cache.label"
-                class="inline-flex w-[24px] cursor-pointer items-center justify-center border-s border-ab-border text-ab-muted transition-colors outline-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
+                class="inline-flex w-[20px] cursor-pointer items-center justify-center border-s border-ab-border text-ab-muted transition-colors outline-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
             >
                 <BarIcon name="chevron-down" size="xs" />
             </PopoverTrigger>

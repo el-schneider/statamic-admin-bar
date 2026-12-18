@@ -1,6 +1,5 @@
 import type { ThemePreference } from '@/types';
 
-const HEIGHT_KEY = 'statamic-admin-bar-height';
 const THEME_KEY = 'statamic-admin-bar-theme';
 const COLLAPSED_KEY = 'statamic-admin-bar-collapsed';
 
@@ -33,12 +32,10 @@ export function saveHeight(height: string): void {
         return;
     }
 
-    writeStorage(HEIGHT_KEY, height);
     document.documentElement.style.setProperty('--admin-bar-height', height);
 }
 
 export function clearBarState(cookieName: string, cookieDomain?: string): void {
-    removeStorage(HEIGHT_KEY);
     document.documentElement.style.removeProperty('--admin-bar-height');
 
     const secureAttr = window.location.protocol === 'https:' ? '; Secure' : '';

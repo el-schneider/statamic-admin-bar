@@ -13,7 +13,7 @@
     const cookie = scriptEl.dataset.cookie ?? 'statamic_admin_bar';
     const cookieDomain = scriptEl.dataset.cookieDomain;
     const requireCookie = scriptEl.dataset.requireCookie !== '0';
-    const defaultHeight = scriptEl.dataset.height ?? '38px';
+    const height = scriptEl.dataset.height ?? '32px';
     const viteClient = scriptEl.dataset.viteClient;
     const nonce = scriptEl.dataset.nonce;
 
@@ -32,14 +32,9 @@
         return;
     }
 
-    let height = defaultHeight;
     let storedTheme: string | null = null;
     let collapsed = false;
     try {
-        const savedHeight = localStorage.getItem('statamic-admin-bar-height');
-        if (savedHeight && /^\d+(?:\.\d+)?px$/.test(savedHeight)) {
-            height = savedHeight;
-        }
         storedTheme = localStorage.getItem('statamic-admin-bar-theme');
         collapsed = localStorage.getItem('statamic-admin-bar-collapsed') === '1';
     } catch {

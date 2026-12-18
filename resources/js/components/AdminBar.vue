@@ -42,11 +42,11 @@
             <nav
                 v-else-if="data"
                 aria-label="Admin Bar"
-                class="flex w-full items-center gap-1 border-b border-ab-border bg-ab-bg px-2 text-ab-fg"
+                class="flex w-full items-center gap-0.5 border-b border-ab-border bg-ab-bg px-1.5 text-ab-fg"
                 :style="{ height }"
             >
                 <!-- Start Section -->
-                <div class="flex min-w-0 items-center gap-1 overflow-x-auto">
+                <div class="flex min-w-0 items-center gap-0.5 overflow-x-auto">
                     <BarItem
                         v-for="item in data.items.start"
                         :key="item.id"
@@ -58,7 +58,7 @@
                 </div>
 
                 <!-- End Section -->
-                <div class="ms-auto flex shrink-0 items-center gap-1.5">
+                <div class="ms-auto flex shrink-0 items-center gap-1">
                     <EntryActions v-if="data.entry" :entry="data.entry" :labels="data.labels" />
 
                     <CacheMenu v-if="data.cache" :cache="data.cache" :labels="data.labels" />
@@ -78,7 +78,7 @@
                         type="button"
                         :title="`${data.labels.hide_bar} (Alt+Shift+A)`"
                         :aria-label="data.labels.hide_bar"
-                        class="ab-trigger w-[28px] justify-center px-0 text-ab-muted hover:text-ab-fg"
+                        class="ab-trigger w-[24px] justify-center px-0 text-ab-muted hover:text-ab-fg"
                         @click="toggleCollapsed(true)"
                     >
                         <BarIcon name="panel-top-close" />

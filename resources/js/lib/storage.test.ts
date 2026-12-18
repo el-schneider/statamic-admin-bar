@@ -17,9 +17,8 @@ describe('storage helpers', () => {
     });
 
     it('stores and clears bar height and theme preference', () => {
-        saveHeight('38px');
-        expect(localStorage.getItem('statamic-admin-bar-height')).toBe('38px');
-        expect(document.documentElement.style.getPropertyValue('--admin-bar-height')).toBe('38px');
+        saveHeight('32px');
+        expect(document.documentElement.style.getPropertyValue('--admin-bar-height')).toBe('32px');
 
         saveThemePreference('dark');
         expect(readThemePreference()).toBe('dark');
@@ -27,12 +26,11 @@ describe('storage helpers', () => {
         expect(resolveIsDark('light')).toBe(false);
 
         clearBarState('statamic_admin_bar');
-        expect(localStorage.getItem('statamic-admin-bar-height')).toBeNull();
         expect(document.documentElement.style.getPropertyValue('--admin-bar-height')).toBe('');
     });
 
     it('persists collapsed state and clears height variable when hidden', () => {
-        saveHeight('38px');
+        saveHeight('32px');
         expect(readCollapsed()).toBe(false);
 
         saveCollapsed(true);

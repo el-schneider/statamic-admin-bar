@@ -81,7 +81,7 @@ export function mountAdminBar(host: HTMLElement): void {
         endpoint: host.dataset.endpoint ?? '/!/statamic-admin-bar',
         cookieName: host.dataset.cookie ?? 'statamic_admin_bar',
         cookieDomain: host.dataset.cookieDomain,
-        height: host.dataset.height ?? '38px',
+        height: host.dataset.height ?? '32px',
         initialDark: host.dataset.theme === 'dark',
         initialCollapsed: host.dataset.collapsed === '1',
         nonce,
