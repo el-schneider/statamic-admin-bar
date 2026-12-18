@@ -10,7 +10,7 @@ export default defineConfig({
         // Vitest runs Vite in serve mode, which laravel-vite-plugin refuses in CI.
         !process.env.VITEST &&
             laravel({
-                input: ['resources/js/admin-bar.ts'],
+                input: ['resources/js/admin-bar.ts', 'resources/js/boot.ts'],
                 publicDirectory: 'resources/dist',
             }),
         tailwindcss(),

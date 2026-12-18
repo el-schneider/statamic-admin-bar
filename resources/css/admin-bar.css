@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('../js');
 
 /* Pin spacing, typography, and radii to px so host sites changing html font-size cannot scale the bar. */
 @theme inline {
@@ -8,11 +8,8 @@
     --text-xs--line-height: 16px;
     --text-sm: 13px;
     --text-sm--line-height: 18px;
-    --text-base: 14px;
-    --text-base--line-height: 20px;
     --radius-sm: 4px;
     --radius-md: 6px;
-    --radius-lg: 8px;
 
     --color-ab-bg: var(--ab-bg);
     --color-ab-fg: var(--ab-fg);
@@ -80,4 +77,22 @@
     --ab-danger-fg: #fca5a5;
 
     color-scheme: dark;
+}
+
+@layer components {
+    .ab-trigger {
+        @apply inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover;
+    }
+
+    .ab-trigger-bordered {
+        @apply inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-sm border border-ab-border px-2 text-sm font-medium text-ab-fg no-underline transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50 data-[state=open]:bg-ab-surface-hover;
+    }
+
+    .ab-panel {
+        @apply z-10 min-w-[180px] rounded-md border border-ab-border bg-ab-surface p-1 text-ab-fg shadow-lg outline-none;
+    }
+
+    .ab-menu-item {
+        @apply flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm no-underline outline-none select-none data-[disabled]:cursor-wait data-[disabled]:opacity-50 data-[highlighted]:bg-ab-surface-hover;
+    }
 }

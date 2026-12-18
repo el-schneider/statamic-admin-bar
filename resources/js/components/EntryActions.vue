@@ -4,34 +4,35 @@
         <a
             v-if="entry.show_edit && current?.edit_url"
             :href="current.edit_url"
-            :target="newTab ? '_blank' : undefined"
-            :rel="newTab ? 'noopener noreferrer' : undefined"
+            :target="entry.new_tab ? '_blank' : undefined"
+            :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            :aria-label="labels.edit"
-            class="inline-flex h-[28px] items-center gap-1.5 rounded-sm border border-ab-border px-2 text-sm font-medium text-ab-fg no-underline transition-colors hover:bg-ab-surface-hover"
+            class="ab-trigger-bordered"
         >
             <BarIcon name="pencil" />
-            <span class="hidden sm:inline">{{ labels.edit }}</span>
+            <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
         <!-- Multi-site Switcher -->
-        <DropdownMenuRoot v-if="entry.show_site_switcher">
-            <DropdownMenuTrigger
+        <PopoverRoot v-if="entry.show_site_switcher">
+            <PopoverTrigger
+                ref="switcherTriggerRef"
                 :title="labels.switch_site"
                 :aria-label="labels.switch_site"
-                class="inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-sm border border-ab-border px-2 text-sm font-medium text-ab-fg transition-colors outline-none hover:bg-ab-surface-hover data-[state=open]:bg-ab-surface-hover"
+                class="ab-trigger-bordered"
             >
                 <BarIcon name="arrow-left-right" />
                 <span class="text-xs font-semibold uppercase tracking-wide">
                     {{ entry.short_site_label ?? entry.short_locale }}
                 </span>
-            </DropdownMenuTrigger>
+            </PopoverTrigger>
 
-            <DropdownMenuPortal :to="portalTarget">
-                <DropdownMenuContent
+            <PopoverPortal>
+                <PopoverContent
                     align="end"
                     :side-offset="6"
-                    class="z-[100000] min-w-[260px] rounded-md border border-ab-border bg-ab-surface p-1 text-ab-fg shadow-lg outline-none"
+                    class="ab-panel min-w-[260px]"
+                    @pointer-down-outside="onSwitcherOutside"
                 >
                     <div
                         v-for="loc in entry.localizations"
@@ -48,50 +49,57 @@
                             >
                                 {{ loc.short_locale }}
                             </span>
-                            <StatusPill :status="loc.status" :label="loc.localized_status" />
+                            <StatusPill v-if="loc.status" :status="loc.status" :label="loc.localized_status" />
                         </div>
 
                         <div class="flex shrink-0 items-center gap-1">
                             <a
                                 v-if="loc.url"
                                 :href="loc.url"
+                                :aria-current="loc.is_current ? 'page' : undefined"
                                 :title="labels.switch_site"
                                 :aria-label="`${labels.switch_site}: ${loc.site_name}`"
-                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg"
+                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                             >
                                 <BarIcon name="arrow-left-right" size="xs" />
                             </a>
                             <a
                                 v-if="loc.edit_url"
                                 :href="loc.edit_url"
-                                :target="newTab ? '_blank' : undefined"
-                                :rel="newTab ? 'noopener noreferrer' : undefined"
+                                :target="entry.new_tab ? '_blank' : undefined"
+                                :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
                                 :title="labels.edit"
                                 :aria-label="`${labels.edit}: ${loc.site_name}`"
-                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg"
+                                class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                             >
                                 <BarIcon :name="loc.status === 'missing' ? 'plus-circle' : 'pencil'" size="xs" />
                             </a>
                         </div>
                     </div>
-                </DropdownMenuContent>
-            </DropdownMenuPortal>
-        </DropdownMenuRoot>
+                </PopoverContent>
+            </PopoverPortal>
+        </PopoverRoot>
 
         <!-- Publish Toggle -->
-        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1.5 pl-0.5">
+        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1.5 ps-0.5">
             <SwitchRoot
-                :model-value="Boolean(current.published)"
+                :model-value="localPublished"
                 :disabled="toggling"
-                :aria-label="current.localized_status"
-                class="relative inline-flex h-[18px] w-[32px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
+                :aria-label="labels.publish"
+                :title="`${labels.publish}: ${current.localized_status ?? ''}`"
+                class="relative inline-flex h-[18px] w-[32px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
                 @update:model-value="handleToggle"
             >
                 <SwitchThumb
-                    class="pointer-events-none block h-[14px] w-[14px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[15px]"
+                    class="pointer-events-none block h-[14px] w-[14px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[15px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[15px]"
                 />
             </SwitchRoot>
-            <StatusPill class="hidden md:inline-flex" :status="current.status" :label="current.localized_status" />
+            <StatusPill
+                v-if="current.status"
+                class="hidden md:inline-flex"
+                :status="current.status"
+                :label="current.localized_status"
+            />
         </div>
         <StatusPill
             v-else-if="current?.status"
@@ -103,57 +111,57 @@
 </template>
 
 <script setup lang="ts">
-import { requestJson } from '@/lib/http';
-import { PORTAL_TARGET_KEY } from '@/lib/portal';
+import { extractErrorMessage, requestJson } from '@/lib/http';
+import { preventTriggerOutsideDismiss } from '@/lib/outside';
 import { pushToast, queueDeferredToast } from '@/lib/toast';
 import type { ActionResponse, BarLabels, EntryPayload } from '@/types';
-import {
-    DropdownMenuContent,
-    DropdownMenuPortal,
-    DropdownMenuRoot,
-    DropdownMenuTrigger,
-    SwitchRoot,
-    SwitchThumb,
-} from 'reka-ui';
-import { computed, inject, ref } from 'vue';
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, SwitchRoot, SwitchThumb } from 'reka-ui';
+import { computed, ref, watch } from 'vue';
 import BarIcon from './BarIcon.vue';
 import StatusPill from './StatusPill.vue';
 
-const props = withDefaults(
-    defineProps<{
-        entry: EntryPayload;
-        labels: BarLabels;
-        newTab?: boolean;
-    }>(),
-    {
-        newTab: true,
-    },
-);
+const props = defineProps<{
+    entry: EntryPayload;
+    labels: BarLabels;
+}>();
 
-const portalTarget = inject(PORTAL_TARGET_KEY);
+const switcherTriggerRef = ref();
+const onSwitcherOutside = preventTriggerOutsideDismiss(switcherTriggerRef);
 const toggling = ref(false);
 
 const current = computed(() => props.entry.localizations.find((loc) => loc.is_current));
+const localPublished = ref(Boolean(current.value?.published));
+
+watch(
+    () => current.value?.published,
+    (value) => {
+        localPublished.value = Boolean(value);
+    },
+);
 
 async function handleToggle(nextPublished: boolean): Promise<void> {
     if (!current.value?.update_url || toggling.value) {
         return;
     }
 
+    const previous = localPublished.value;
+    localPublished.value = nextPublished;
     toggling.value = true;
+
     try {
-        const response = await requestJson<ActionResponse>(current.value.update_url, {
+        const { data } = await requestJson<ActionResponse>(current.value.update_url, {
             method: 'PUT',
             body: { published: nextPublished },
         });
 
-        if (response.message) {
-            queueDeferredToast(response.message, 'success');
+        if (data?.message) {
+            queueDeferredToast(data.message, 'success');
         }
 
         window.location.reload();
-    } catch {
-        pushToast('Failed to update entry status.', 'error');
+    } catch (error: unknown) {
+        localPublished.value = previous;
+        pushToast(extractErrorMessage(error, props.labels.entry_update_failed), 'error');
         toggling.value = false;
     }
 }

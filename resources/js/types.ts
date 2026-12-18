@@ -64,8 +64,8 @@ export interface Localization {
     is_current: boolean;
     is_origin: boolean;
     url?: string;
-    status: string;
-    localized_status: string;
+    status?: string;
+    localized_status?: string;
     published?: boolean;
     edit_url?: string;
     update_url?: string;
@@ -77,6 +77,7 @@ export interface EntryPayload {
     localized_status: string;
     short_locale: string;
     short_site_label: string | null;
+    new_tab: boolean;
     show_edit: boolean;
     show_publish_toggle: boolean;
     show_site_switcher: boolean;
@@ -95,7 +96,6 @@ export interface CacheMenuItem {
 export interface CachePayload {
     label: string;
     static_enabled: boolean;
-    clear_page_label: string;
     clear_page_url: string | null;
     stats_url: string;
     items: CacheMenuItem[];
@@ -124,19 +124,22 @@ export interface UserPayload {
 
 export interface BarLabels {
     edit: string;
+    publish: string;
     switch_site: string;
     roles: string;
     groups: string;
     super_admin: string;
     clear_current_page: string;
     clear_all_type: string;
-    session_expired: string;
-    login: string;
     dismiss: string;
+    action_failed: string;
+    cache_clear_failed: string;
+    entry_update_failed: string;
 }
 
 export interface AdminBarPayload {
     mode: 'minimal' | 'full';
+    dir: 'ltr' | 'rtl';
     csrf_token: string;
     site: {
         handle: string;
@@ -156,7 +159,7 @@ export interface AdminBarPayload {
 }
 
 export interface UnauthorizedPayload {
-    login: string;
+    login?: string;
     labels?: {
         session_expired?: string;
         login?: string;
@@ -167,5 +170,4 @@ export interface UnauthorizedPayload {
 export interface ActionResponse {
     message?: string;
     reload?: boolean;
-    stats?: FormattedCacheStats;
 }

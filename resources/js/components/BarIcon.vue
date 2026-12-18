@@ -1,21 +1,19 @@
 <template>
     <component :is="iconComponent" v-if="iconComponent" :class="sizeClass" aria-hidden="true" />
     <span
-        v-else-if="safeSvg"
+        v-else-if="isInlineSvg"
+        ref="svgHost"
         :class="['inline-flex shrink-0 items-center justify-center', sizeClass]"
         aria-hidden="true"
-        v-html="safeSvg"
     />
 </template>
 
-<script setup lang="ts">
+<script lang="ts">
 import {
     ArrowLeftRight,
     ChartColumn,
-    Check,
     ChevronDown,
     ChevronRight,
-    CircleAlert,
     CirclePlus,
     Code,
     Database,
@@ -27,14 +25,11 @@ import {
     House,
     Image,
     Layers,
-    Link,
     LoaderCircle,
     LogOut,
     Pencil,
     RefreshCw,
     Settings,
-    Shield,
-    Sparkles,
     Tag,
     Tags,
     Trash2,
@@ -44,25 +39,10 @@ import {
     Zap,
 } from '@lucide/vue';
 import type { Component } from 'vue';
-import { computed } from 'vue';
-
-const props = withDefaults(
-    defineProps<{
-        name?: string | null;
-        size?: 'xs' | 'sm' | 'md';
-    }>(),
-    {
-        name: null,
-        size: 'sm',
-    },
-);
 
 const ICONS: Record<string, Component> = {
-    'alert-circle': CircleAlert,
     'arrow-left-right': ArrowLeftRight,
-    'bar-chart': ChartColumn,
     chart: ChartColumn,
-    check: Check,
     'chevron-down': ChevronDown,
     'chevron-right': ChevronRight,
     code: Code,
@@ -75,15 +55,12 @@ const ICONS: Record<string, Component> = {
     home: House,
     image: Image,
     layers: Layers,
-    link: Link,
     loader: LoaderCircle,
     'log-out': LogOut,
     pencil: Pencil,
     'plus-circle': CirclePlus,
     'refresh-cw': RefreshCw,
     settings: Settings,
-    shield: Shield,
-    sparkles: Sparkles,
     tag: Tag,
     tags: Tags,
     'trash-2': Trash2,
@@ -92,6 +69,125 @@ const ICONS: Record<string, Component> = {
     x: X,
     zap: Zap,
 };
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ALLOWED_TAGS = new Set([
+    'svg',
+    'g',
+    'path',
+    'circle',
+    'ellipse',
+    'rect',
+    'line',
+    'polyline',
+    'polygon',
+    'defs',
+    'clippath',
+    'lineargradient',
+    'radialgradient',
+    'stop',
+]);
+
+const ALLOWED_ATTRS = new Set([
+    'viewbox',
+    'fill',
+    'stroke',
+    'stroke-width',
+    'stroke-linecap',
+    'stroke-linejoin',
+    'd',
+    'cx',
+    'cy',
+    'r',
+    'rx',
+    'ry',
+    'x',
+    'y',
+    'x1',
+    'y1',
+    'x2',
+    'y2',
+    'points',
+    'width',
+    'height',
+    'transform',
+    'opacity',
+    'fill-rule',
+    'clip-rule',
+    'offset',
+    'stop-color',
+    'stop-opacity',
+    'id',
+]);
+
+function cloneSafeSvgElement(source: Element): SVGElement | null {
+    const tag = source.localName.toLowerCase();
+    if (!ALLOWED_TAGS.has(tag)) {
+        return null;
+    }
+
+    const element = document.createElementNS(SVG_NS, source.localName);
+
+    for (const attr of Array.from(source.attributes)) {
+        const lower = attr.name.toLowerCase();
+        if (ALLOWED_ATTRS.has(lower)) {
+            element.setAttribute(attr.name, attr.value);
+        }
+    }
+
+    for (const child of Array.from(source.children)) {
+        const safeChild = cloneSafeSvgElement(child);
+        if (safeChild) {
+            element.appendChild(safeChild);
+        }
+    }
+
+    return element;
+}
+
+function buildSafeSvg(raw: string): SVGElement | null {
+    try {
+        const doc = new DOMParser().parseFromString(raw.trim(), 'image/svg+xml');
+        if (doc.querySelector('parsererror')) {
+            return null;
+        }
+
+        const root = doc.documentElement;
+        if (!root || root.localName.toLowerCase() !== 'svg') {
+            return null;
+        }
+
+        const cloned = cloneSafeSvgElement(root);
+        if (!cloned) {
+            return null;
+        }
+
+        cloned.setAttribute('width', '100%');
+        cloned.setAttribute('height', '100%');
+
+        return cloned;
+    } catch {
+        return null;
+    }
+}
+</script>
+
+<script setup lang="ts">
+import { computed, ref, watchEffect } from 'vue';
+
+const props = withDefaults(
+    defineProps<{
+        name?: string | null;
+        size?: 'xs' | 'sm' | 'md';
+    }>(),
+    {
+        name: null,
+        size: 'sm',
+    },
+);
+
+const svgHost = ref<HTMLElement>();
 
 const sizeClass = computed(() => {
     if (props.size === 'xs') {
@@ -104,53 +200,22 @@ const sizeClass = computed(() => {
     return 'h-[14px] w-[14px] shrink-0';
 });
 
-const iconComponent = computed<Component | null>(() => {
-    if (!props.name) {
-        return null;
+const iconComponent = computed<Component | null>(() => (props.name ? (ICONS[props.name] ?? null) : null));
+const isInlineSvg = computed(() => Boolean(props.name && !iconComponent.value && props.name.trim().startsWith('<svg')));
+
+watchEffect(() => {
+    const host = svgHost.value;
+    if (!host) {
+        return;
     }
 
-    return ICONS[props.name] ?? null;
-});
+    host.replaceChildren();
 
-/**
- * Allows custom addons to pass inline SVG icons while stripping scripts and event handlers.
- */
-const safeSvg = computed<string | null>(() => {
-    if (!props.name || iconComponent.value) {
-        return null;
-    }
-
-    const trimmed = props.name.trim();
-    if (!trimmed.startsWith('<svg')) {
-        return null;
-    }
-
-    try {
-        const doc = new DOMParser().parseFromString(trimmed, 'image/svg+xml');
-        const svg = doc.querySelector('svg');
-        if (!svg || doc.querySelector('parsererror')) {
-            return null;
+    if (isInlineSvg.value && props.name) {
+        const safeSvg = buildSafeSvg(props.name);
+        if (safeSvg) {
+            host.appendChild(safeSvg);
         }
-
-        for (const el of svg.querySelectorAll('script, foreignObject')) {
-            el.remove();
-        }
-
-        for (const el of [svg, ...svg.querySelectorAll('*')]) {
-            for (const attr of Array.from(el.attributes)) {
-                const lower = attr.name.toLowerCase();
-                if (lower.startsWith('on') || attr.value.trim().toLowerCase().startsWith('javascript:')) {
-                    el.removeAttribute(attr.name);
-                }
-            }
-        }
-
-        svg.setAttribute('width', '100%');
-        svg.setAttribute('height', '100%');
-
-        return svg.outerHTML;
-    } catch {
-        return null;
     }
 });
 </script>

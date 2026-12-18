@@ -3,13 +3,14 @@ import adminBarCss from '../css/admin-bar.css?inline';
 import AdminBar from './components/AdminBar.vue';
 
 const PROPERTIES_STYLE_ID = 'statamic-admin-bar-properties';
+let propertiesHoisted = false;
 
 /**
  * Tailwind v4 relies on CSS @property rules, which browsers only register in document scope.
- * Hoisting only @property declarations keeps all visual rules isolated inside Shadow DOM.
+ * Prefer document.adoptedStyleSheets (exempt from inline style-src CSP) with a nonce-aware fallback.
  */
-function hoistCssProperties(css: string): void {
-    if (document.getElementById(PROPERTIES_STYLE_ID)) {
+function hoistCssProperties(css: string, nonce?: string): void {
+    if (propertiesHoisted || document.getElementById(PROPERTIES_STYLE_ID)) {
         return;
     }
 
@@ -18,14 +19,32 @@ function hoistCssProperties(css: string): void {
         return;
     }
 
+    const propertiesCss = matches.join('\n');
+
+    if ('adoptedStyleSheets' in document && typeof CSSStyleSheet !== 'undefined') {
+        try {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(propertiesCss);
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            propertiesHoisted = true;
+            return;
+        } catch {
+            // Fall back to <style> element below.
+        }
+    }
+
     const style = document.createElement('style');
     style.id = PROPERTIES_STYLE_ID;
-    style.textContent = matches.join('\n');
+    if (nonce) {
+        style.nonce = nonce;
+    }
+    style.textContent = propertiesCss;
     document.head.appendChild(style);
+    propertiesHoisted = true;
 }
 
-function attachStyles(shadowRoot: ShadowRoot, css: string): void {
-    hoistCssProperties(css);
+function attachStyles(shadowRoot: ShadowRoot, css: string, nonce?: string): void {
+    hoistCssProperties(css, nonce);
 
     if ('adoptedStyleSheets' in shadowRoot && typeof CSSStyleSheet !== 'undefined') {
         try {
@@ -39,6 +58,9 @@ function attachStyles(shadowRoot: ShadowRoot, css: string): void {
     }
 
     const style = document.createElement('style');
+    if (nonce) {
+        style.nonce = nonce;
+    }
     style.textContent = css;
     shadowRoot.appendChild(style);
 }
@@ -48,12 +70,9 @@ export function mountAdminBar(host: HTMLElement): void {
         return;
     }
 
-    // Remove the temporary pre-boot inline background so the mounted Shadow DOM owns styling.
-    host.style.background = '';
-    host.style.borderBottom = '';
-
+    const nonce = host.dataset.nonce;
     const shadowRoot = host.attachShadow({ mode: 'open' });
-    attachStyles(shadowRoot, adminBarCss);
+    attachStyles(shadowRoot, adminBarCss, nonce);
 
     const mountPoint = document.createElement('div');
     shadowRoot.appendChild(mountPoint);
@@ -64,7 +83,12 @@ export function mountAdminBar(host: HTMLElement): void {
         cookieDomain: host.dataset.cookieDomain,
         height: host.dataset.height ?? '38px',
         initialDark: host.dataset.theme === 'dark',
+        nonce,
         hostElement: host,
+        onDestroy: () => {
+            app.unmount();
+            host.remove();
+        },
     });
 
     app.mount(mountPoint);

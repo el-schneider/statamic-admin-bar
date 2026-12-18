@@ -28,6 +28,10 @@ export function removeStorage(key: string): void {
 }
 
 export function saveHeight(height: string): void {
+    if (!/^\d+(?:\.\d+)?px$/.test(height)) {
+        return;
+    }
+
     writeStorage(HEIGHT_KEY, height);
     document.documentElement.style.setProperty('--admin-bar-height', height);
 }
@@ -36,7 +40,8 @@ export function clearBarState(cookieName: string, cookieDomain?: string): void {
     removeStorage(HEIGHT_KEY);
     document.documentElement.style.removeProperty('--admin-bar-height');
 
-    const base = `${encodeURIComponent(cookieName)}=; path=/; max-age=0; SameSite=Lax`;
+    const secureAttr = window.location.protocol === 'https:' ? '; Secure' : '';
+    const base = `${encodeURIComponent(cookieName)}=; path=/; max-age=0; SameSite=Lax${secureAttr}`;
     document.cookie = base;
 
     if (cookieDomain) {

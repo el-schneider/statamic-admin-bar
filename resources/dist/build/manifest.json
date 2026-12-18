@@ -1,8 +1,45 @@
 {
+  "_PopoverContentImpl-By72ywBi.js": {
+    "file": "assets/PopoverContentImpl-By72ywBi.js",
+    "name": "PopoverContentImpl",
+    "imports": [
+      "resources/js/admin-bar.ts"
+    ]
+  },
+  "node_modules/reka-ui/dist/PopoverContentModal.js": {
+    "file": "assets/PopoverContentModal-C8Mt2Kwh.js",
+    "name": "PopoverContentModal",
+    "src": "node_modules/reka-ui/dist/PopoverContentModal.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/admin-bar.ts",
+      "_PopoverContentImpl-By72ywBi.js"
+    ]
+  },
+  "node_modules/reka-ui/dist/PopoverContentNonModal.js": {
+    "file": "assets/PopoverContentNonModal-BEXJevm9.js",
+    "name": "PopoverContentNonModal",
+    "src": "node_modules/reka-ui/dist/PopoverContentNonModal.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/admin-bar.ts",
+      "_PopoverContentImpl-By72ywBi.js"
+    ]
+  },
   "resources/js/admin-bar.ts": {
-    "file": "assets/admin-bar-CfiCpnC0.js",
+    "file": "assets/admin-bar-DtvtFGTa.js",
     "name": "admin-bar",
     "src": "resources/js/admin-bar.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/reka-ui/dist/PopoverContentModal.js",
+      "node_modules/reka-ui/dist/PopoverContentNonModal.js"
+    ]
+  },
+  "resources/js/boot.ts": {
+    "file": "assets/boot-DW86P1I1.js",
+    "name": "boot",
+    "src": "resources/js/boot.ts",
     "isEntry": true
   }
 }

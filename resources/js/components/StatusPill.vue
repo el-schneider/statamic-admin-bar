@@ -1,34 +1,29 @@
 <template>
     <span
         v-if="label"
-        :title="title ?? label"
+        :title="title || undefined"
         :class="[
-            'inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium leading-none select-none',
+            'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium leading-none select-none',
             variantClass,
         ]"
     >
-        {{ label }}
+        <BarIcon v-if="icon" :name="icon" size="xs" />
+        <span>{{ label }}</span>
     </span>
 </template>
 
 <script setup lang="ts">
 import type { BadgeVariant } from '@/types';
 import { computed } from 'vue';
+import BarIcon from './BarIcon.vue';
 
-const props = withDefaults(
-    defineProps<{
-        label?: string | null;
-        variant?: BadgeVariant;
-        status?: string | null;
-        title?: string | null;
-    }>(),
-    {
-        label: null,
-        variant: undefined,
-        status: null,
-        title: null,
-    },
-);
+const props = defineProps<{
+    label?: string | null;
+    variant?: BadgeVariant;
+    status?: string | null;
+    icon?: string | null;
+    title?: string | null;
+}>();
 
 const resolvedVariant = computed<BadgeVariant>(() => {
     if (props.variant) {
