@@ -29,6 +29,7 @@ return [
     'localizations' => 'Lokalisierungen',
     'localizations_hint' => 'Diesen Inhalt in einer anderen Website ansehen oder bearbeiten',
     'create_localization' => 'Erstellen',
+    'site_caches_hint' => 'Leert Caches für die gesamte Website',
     'cache_options' => 'Cache-Optionen',
     'clear_url_cache' => 'URL-Cache leeren',
     'clear_url_cache_hint' => 'Entfernt nur diese URL aus dem statischen Cache',

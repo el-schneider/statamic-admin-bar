@@ -132,6 +132,7 @@ export interface BarLabels {
     localizations: string;
     localizations_hint: string;
     create_localization: string;
+    site_caches_hint: string;
     cache_options: string;
     roles: string;
     groups: string;

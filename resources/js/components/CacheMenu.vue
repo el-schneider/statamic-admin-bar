@@ -45,6 +45,8 @@
                 @pointer-down-outside="onCacheOutside"
                 @focus-outside="onCacheOutside"
             >
+                <p class="m-0 px-2 py-1 text-xs text-ab-muted">{{ labels.site_caches_hint }}</p>
+                <div class="my-1 h-px bg-ab-border" />
                 <div
                     v-for="item in individualItems"
                     :key="item.id"

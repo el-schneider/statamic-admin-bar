@@ -63,6 +63,8 @@
                     @pointer-down-outside="onSwitcherOutside"
                     @focus-outside="onSwitcherOutside"
                 >
+                    <p class="m-0 px-2 py-1 text-xs text-ab-muted">{{ labels.localizations_hint }}</p>
+                    <div class="my-1 h-px bg-ab-border" />
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_52px] items-center gap-x-2.5 gap-y-0.5">
                         <template v-for="loc in entry.localizations" :key="loc.site_handle">
                             <div

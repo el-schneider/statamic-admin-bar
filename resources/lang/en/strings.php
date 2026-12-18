@@ -29,6 +29,7 @@ return [
     'localizations' => 'Localizations',
     'localizations_hint' => 'View or edit this content in another site',
     'create_localization' => 'Create',
+    'site_caches_hint' => 'Clears caches across the entire site',
     'cache_options' => 'Cache options',
     'clear_url_cache' => 'Clear URL cache',
     'clear_url_cache_hint' => 'Removes only this URL from the static cache',
