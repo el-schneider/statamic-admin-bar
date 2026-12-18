@@ -7,9 +7,9 @@
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-2 text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+            class="ab-trigger-bordered bg-ab-surface-hover/70 hover:bg-ab-surface-hover"
         >
-            <BarIcon name="pencil" />
+            <BarIcon name="pencil" size="xs" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
