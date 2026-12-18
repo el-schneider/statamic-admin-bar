@@ -1,5 +1,37 @@
 {
     "name": "el-schneider/statamic-admin-bar",
+    "description": "A lightweight, extensible frontend admin bar for Statamic CMS.",
+    "license": "MIT",
+    "keywords": [
+        "statamic",
+        "statamic-addon",
+        "laravel",
+        "admin-bar",
+        "toolbar",
+        "static-caching",
+        "cms"
+    ],
+    "homepage": "https://github.com/el-schneider/statamic-admin-bar",
+    "support": {
+        "issues": "https://github.com/el-schneider/statamic-admin-bar/issues",
+        "source": "https://github.com/el-schneider/statamic-admin-bar"
+    },
+    "authors": [
+        {
+            "name": "Jonas List",
+            "homepage": "https://github.com/el-schneider"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "statamic/cms": "^6.14"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.3 || ^5.0",
+        "pestphp/pest-plugin-laravel": "^4.0 || ^5.0",
+        "shipfastlabs/pun": "0.4.10"
+    },
     "autoload": {
         "psr-4": {
             "ElSchneider\\StatamicAdminBar\\": "src"
@@ -7,27 +39,19 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "ElSchneider\\StatamicAdminBar\\Tests\\": "tests"
+            "Tests\\": "tests"
         }
-    },
-    "require": {
-        "statamic/cms": "^5.0 || ^6.0"
-    },
-    "require-dev": {
-        "laravel/pint": "^1.20"
     },
     "config": {
         "allow-plugins": {
-            "pixelfear/composer-dist-plugin": true
-        },
-        "platform": {
-            "php": "8.2.0"
+            "pixelfear/composer-dist-plugin": true,
+            "pestphp/pest-plugin": true
         }
     },
     "extra": {
         "statamic": {
             "name": "Statamic Admin Bar",
-            "description": "Statamic Admin Bar addon"
+            "description": "A lightweight, extensible frontend admin bar for Statamic CMS."
         },
         "laravel": {
             "providers": [
@@ -35,6 +59,28 @@
             ]
         }
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    "scripts": {
+        "lint": [
+            "pun format",
+            "pun lint --fix"
+        ],
+        "lint:check": [
+            "pun format --test",
+            "pun lint"
+        ],
+        "types:check": "pun analyse",
+        "test": "pest",
+        "check": [
+            "@lint:check",
+            "@types:check",
+            "@test"
+        ],
+        "ci:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run check",
+            "npm run types:check",
+            "npm test",
+            "@check"
+        ]
+    }
 }

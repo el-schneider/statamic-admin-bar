@@ -1,53 +1,32 @@
 {
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "check": "npm run format:check && npm run eslint:check && npm run pint:check",
-    "dev": "vite",
-    "eslint:check": "eslint .",
-    "eslint:fix": "eslint . --fix",
-    "fix": "npm run format:fix && npm run eslint:fix && npm run pint:fix",
-    "format:check": "prettier --check .",
-    "format:fix": "prettier --write .",
-    "pint:check": "./vendor/bin/pint --test",
-    "pint:fix": "./vendor/bin/pint",
-    "prepare": "husky"
-  },
-  "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-vue-next": "^0.474.0",
-    "radix-vue": "^1.9.12",
-    "tailwind-merge": "^2.6.0",
-    "vue": "^3.5.34"
-  },
-  "devDependencies": {
-    "@iconify/vue": "^4.3.0",
-    "@tailwindcss/container-queries": "^0.1.1",
-    "@types/node": "^22.13.1",
-    "@vitejs/plugin-vue": "^5.2.1",
-    "@vue/eslint-config-prettier": "^9.0.0",
-    "@vue/eslint-config-typescript": "^13.0.0",
-    "@vue/tsconfig": "^0.7.0",
-    "autoprefixer": "^10.4.27",
-    "axios": "^1.20.0",
-    "eslint": "^8.57.1",
-    "eslint-config-prettier": "^10.0.1",
-    "eslint-plugin-vue": "^9.32.0",
-    "globals": "^15.14.0",
-    "husky": "^9.1.7",
-    "laravel-vite-plugin": "^1.1.1",
-    "postcss": "^8.4.49",
-    "postcss-prefix-selector": "^2.1.0",
-    "prettier": "^3.4.2",
-    "prettier-plugin-organize-imports": "^4.1.0",
-    "prettier-plugin-tailwindcss": "^0.7.2",
-    "tailwindcss": "^3.4.17",
-    "tailwindcss-animate": "^1.0.7",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "^8.56.1",
-    "vite": "^6.0.7",
-    "vue-tsc": "^2.2.0"
-  }
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vp build",
+        "dev": "vp dev",
+        "check": "vp check",
+        "check:fix": "vp check --fix",
+        "types:check": "vue-tsc --noEmit",
+        "test": "vp test"
+    },
+    "dependencies": {
+        "@lucide/vue": "^1.0.0",
+        "reka-ui": "^2.0.0",
+        "vue": "^3.5.13"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.0.0",
+        "@vitejs/plugin-vue": "^6.0.0",
+        "happy-dom": "21.0.4",
+        "laravel-vite-plugin": "^3.0.0",
+        "tailwindcss": "^4.0.0",
+        "typescript": "^5.9.0",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+        "vite-plus": "1.9.0",
+        "vue-tsc": "^3.3.13"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+    }
 }
