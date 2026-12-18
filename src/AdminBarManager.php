@@ -83,7 +83,6 @@ final class AdminBarManager
                 'super_admin' => __('Super Admin'),
                 'clear_current_page' => __('statamic-admin-bar::strings.clear_current_page'),
                 'clear_current_page_hint' => __('statamic-admin-bar::strings.clear_current_page_hint'),
-                'clear_page_short' => __('statamic-admin-bar::strings.clear_page_short'),
                 'clear_all_caches' => __('statamic-admin-bar::strings.clear_all_caches'),
                 'clear_all_type' => __('statamic-admin-bar::strings.clear_all_type'),
                 'hide_bar' => __('statamic-admin-bar::strings.hide_bar'),

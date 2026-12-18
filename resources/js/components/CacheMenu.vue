@@ -17,7 +17,7 @@
                     :name="busy === 'static-page' ? 'loader' : 'rotate-ccw'"
                     :class="busy === 'static-page' ? 'animate-spin' : ''"
                 />
-                <span class="sr-only lg:not-sr-only">{{ labels.clear_page_short }}</span>
+                <span class="sr-only lg:not-sr-only">{{ labels.clear_current_page }}</span>
             </button>
 
             <PopoverTrigger
