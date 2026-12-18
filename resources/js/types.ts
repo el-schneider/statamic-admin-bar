@@ -125,6 +125,9 @@ export interface UserPayload {
 export interface BarLabels {
     edit: string;
     publish: string;
+    draft: string;
+    click_to_publish: string;
+    click_to_unpublish: string;
     switch_site: string;
     localizations: string;
     localizations_hint: string;

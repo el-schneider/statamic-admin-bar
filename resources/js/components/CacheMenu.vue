@@ -24,9 +24,8 @@
                 ref="cacheTriggerRef"
                 :title="`${cache.label} — ${labels.site_caches}`"
                 :aria-label="cache.label"
-                class="inline-flex cursor-pointer items-center gap-1 border-s border-ab-border px-1.5 text-[12px] leading-none font-medium text-ab-muted transition-colors outline-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
+                class="inline-flex cursor-pointer items-center border-s border-ab-border px-1.5 text-ab-muted transition-colors outline-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
             >
-                <span class="sr-only xl:not-sr-only">{{ cache.label }}</span>
                 <BarIcon name="chevron-down" size="xs" />
             </PopoverTrigger>
         </div>

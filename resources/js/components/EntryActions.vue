@@ -7,33 +7,39 @@
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="ab-trigger-bordered bg-ab-surface-hover/70 hover:bg-ab-surface-hover"
+            class="inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[11px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
         >
-            <BarIcon name="pencil" size="xs" />
+            <BarIcon name="pencil" size="xs" class="h-[11px] w-[11px]" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
         </a>
 
-        <!-- 2. Entry Publish Toggle & Status (paired directly with Edit) -->
-        <div v-if="entry.show_publish_toggle && current?.update_url" class="inline-flex items-center gap-1">
-            <SwitchRoot
-                :model-value="localPublished"
-                :disabled="toggling"
-                :aria-label="labels.publish"
-                :title="`${labels.publish}: ${current.localized_status ?? ''}`"
-                class="relative inline-flex h-[16px] w-[28px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-ab-border transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent data-[state=checked]:bg-ab-accent disabled:cursor-wait disabled:opacity-50"
-                @update:model-value="handleToggle"
-            >
-                <SwitchThumb
-                    class="pointer-events-none block h-[12px] w-[12px] translate-x-[1px] rounded-full bg-ab-bg shadow-xs transition-transform data-[state=checked]:translate-x-[13px] rtl:-translate-x-[1px] rtl:data-[state=checked]:-translate-x-[13px]"
-                />
-            </SwitchRoot>
-            <StatusPill
-                v-if="current.status"
-                class="hidden md:inline-flex"
-                :status="current.status"
-                :label="current.localized_status"
+        <!-- 2. Entry Publish Status Toggle Pill (paired directly with Edit) -->
+        <button
+            v-if="entry.show_publish_toggle && current?.update_url"
+            type="button"
+            role="switch"
+            :aria-checked="localPublished"
+            :disabled="toggling"
+            :title="`${publishStatusLabel} — ${localPublished ? labels.click_to_unpublish : labels.click_to_publish}`"
+            :class="[
+                'inline-flex h-[20px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[11px] leading-none font-medium whitespace-nowrap transition-[filter,opacity] outline-none select-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
+                localPublished
+                    ? 'border-ab-success-dot/25 bg-ab-success-bg text-ab-success-fg'
+                    : 'border-ab-warning-dot/30 bg-ab-warning-bg text-ab-warning-fg',
+            ]"
+            @click="handleToggle(!localPublished)"
+        >
+            <BarIcon v-if="toggling" name="loader" size="xs" class="h-[10px] w-[10px] animate-spin" />
+            <span
+                v-else
+                :class="[
+                    'h-[6px] w-[6px] shrink-0 rounded-full',
+                    localPublished ? 'bg-ab-success-dot' : 'border-[1.5px] border-ab-warning-dot bg-transparent',
+                ]"
+                aria-hidden="true"
             />
-        </div>
+            <span class="sr-only md:not-sr-only">{{ publishStatusLabel }}</span>
+        </button>
         <StatusPill
             v-else-if="current?.status"
             class="hidden md:inline-flex"
@@ -141,7 +147,7 @@ import { extractErrorMessage, requestJson } from '@/lib/http';
 import { preventTriggerOutsideDismiss } from '@/lib/outside';
 import { pushToast, queueDeferredToast } from '@/lib/toast';
 import type { ActionResponse, BarLabels, EntryPayload } from '@/types';
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, SwitchRoot, SwitchThumb } from 'reka-ui';
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import BarIcon from './BarIcon.vue';
 import StatusPill from './StatusPill.vue';
@@ -157,6 +163,13 @@ const toggling = ref(false);
 
 const current = computed(() => props.entry.localizations.find((loc) => loc.is_current));
 const localPublished = ref(Boolean(current.value?.published));
+const publishStatusLabel = computed(() => {
+    if (localPublished.value === Boolean(current.value?.published) && current.value?.localized_status) {
+        return current.value.localized_status;
+    }
+
+    return localPublished.value ? props.labels.publish : props.labels.draft;
+});
 
 watch(
     () => current.value?.published,

@@ -70,6 +70,9 @@ final class AdminBarManager
             'labels' => [
                 'edit' => __('Edit'),
                 'publish' => __('Published'),
+                'draft' => __('Draft'),
+                'click_to_publish' => __('statamic-admin-bar::strings.click_to_publish'),
+                'click_to_unpublish' => __('statamic-admin-bar::strings.click_to_unpublish'),
                 'switch_site' => __('statamic-admin-bar::strings.switch_site'),
                 'localizations' => __('statamic-admin-bar::strings.localizations'),
                 'localizations_hint' => __('statamic-admin-bar::strings.localizations_hint'),
