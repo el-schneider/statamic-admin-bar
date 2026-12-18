@@ -9,7 +9,7 @@
                 type="button"
                 :disabled="busy !== null"
                 :title="`${labels.clear_url_cache} (${currentPath}) — ${labels.clear_url_cache_hint}`"
-                class="inline-flex cursor-pointer items-center gap-1 px-1.5 text-[12px] leading-none font-medium text-ab-fg transition-colors outline-none select-none hover:bg-ab-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
+                class="ab-focus-inset inline-flex cursor-pointer items-center gap-1 px-1.5 text-[12px] leading-none font-medium text-ab-fg transition-colors select-none hover:bg-ab-surface-hover disabled:cursor-wait disabled:opacity-50"
                 @click="clearCurrentPage"
             >
                 <BarIcon
@@ -23,7 +23,7 @@
                 ref="cacheTriggerRef"
                 :title="labels.cache_options"
                 :aria-label="cache.label"
-                class="inline-flex cursor-pointer items-center border-s border-ab-border px-1.5 text-ab-muted transition-colors outline-none select-none hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ab-accent data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
+                class="ab-focus-inset inline-flex cursor-pointer items-center border-s border-ab-border px-1.5 text-ab-muted transition-colors select-none hover:bg-ab-surface-hover hover:text-ab-fg data-[state=open]:bg-ab-surface-hover data-[state=open]:text-ab-fg"
             >
                 <BarIcon name="chevron-down" size="xs" />
             </PopoverTrigger>
@@ -67,7 +67,7 @@
                         :disabled="busy !== null"
                         :title="`${labels.clear}: ${item.label}`"
                         :aria-label="`${labels.clear}: ${item.label}`"
-                        class="inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-2 text-xs font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
+                        class="ab-focus inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-ab-border px-2 text-xs font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg disabled:cursor-wait disabled:opacity-50"
                         @click="runClear(item.id, item.url)"
                     >
                         <BarIcon
@@ -86,7 +86,7 @@
                     <button
                         type="button"
                         :disabled="busy !== null"
-                        class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-sm font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-50"
+                        class="ab-focus flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-sm font-medium text-ab-danger-fg transition-colors hover:bg-ab-danger-bg disabled:cursor-wait disabled:opacity-50"
                         @click="runClear(clearAllItem.id, clearAllItem.url)"
                     >
                         <BarIcon

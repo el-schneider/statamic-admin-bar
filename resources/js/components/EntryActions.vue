@@ -7,7 +7,7 @@
             :target="entry.new_tab ? '_blank' : undefined"
             :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
             :title="labels.edit"
-            class="inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity outline-none select-none hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+            class="ab-focus inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-sm bg-ab-accent px-[7px] text-[12px] leading-none font-medium text-ab-accent-fg no-underline transition-opacity select-none hover:opacity-85"
         >
             <BarIcon name="pencil" size="xs" />
             <span class="sr-only sm:not-sr-only">{{ labels.edit }}</span>
@@ -23,7 +23,7 @@
             :disabled="toggling"
             :title="`${publishStatusLabel} — ${localPublished ? labels.click_to_unpublish : labels.click_to_publish}`"
             :class="[
-                'inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[12px] leading-none font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent disabled:cursor-wait disabled:opacity-60',
+                'ab-focus inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-sm border px-[7px] text-[12px] leading-none font-medium whitespace-nowrap transition-colors select-none disabled:cursor-wait disabled:opacity-60',
                 publishPillClass,
             ]"
             @click="handleToggle(!localPublished)"
@@ -100,7 +100,7 @@
                                         :href="loc.url"
                                         :title="`${labels.switch_site}: ${loc.site_name}`"
                                         :aria-label="`${labels.switch_site}: ${loc.site_name}`"
-                                        class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                                        class="ab-focus inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg"
                                     >
                                         <BarIcon name="arrow-left-right" size="xs" />
                                     </a>
@@ -111,7 +111,7 @@
                                         :rel="entry.new_tab ? 'noopener noreferrer' : undefined"
                                         :title="`${loc.status === 'missing' ? labels.create_localization : labels.edit}: ${loc.site_name}`"
                                         :aria-label="`${loc.status === 'missing' ? labels.create_localization : labels.edit}: ${loc.site_name}`"
-                                        class="inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                                        class="ab-focus inline-flex h-[24px] w-[24px] items-center justify-center rounded-sm border border-ab-border text-ab-fg no-underline transition-colors hover:bg-ab-bg"
                                     >
                                         <BarIcon
                                             :name="loc.status === 'missing' ? 'plus-circle' : 'pencil'"

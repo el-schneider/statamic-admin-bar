@@ -30,7 +30,9 @@
             as-child
             :class="[
                 'ab-menu-item',
-                item.class === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+                item.class === 'destructive'
+                    ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
+                    : 'text-ab-fg',
             ]"
         >
             <a
@@ -48,7 +50,9 @@
             as-child
             :class="[
                 'ab-menu-item',
-                item.class === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+                item.class === 'destructive'
+                    ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
+                    : 'text-ab-fg',
             ]"
         >
             <a
@@ -67,7 +71,9 @@
             :disabled="busyId === item.id"
             :class="[
                 'ab-menu-item',
-                item.variant === 'destructive' ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg' : 'text-ab-fg',
+                item.variant === 'destructive'
+                    ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
+                    : 'text-ab-fg',
             ]"
             @select="$emit('action', item)"
         >

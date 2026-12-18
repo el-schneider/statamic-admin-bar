@@ -82,7 +82,7 @@
                     :class="[
                         'ab-menu-item',
                         item.class === 'destructive'
-                            ? 'text-ab-danger-fg data-[highlighted]:bg-ab-danger-bg'
+                            ? 'text-ab-danger-fg focus:bg-ab-danger-bg data-[highlighted]:bg-ab-danger-bg'
                             : 'text-ab-fg',
                     ]"
                 >

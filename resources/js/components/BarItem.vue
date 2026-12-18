@@ -71,7 +71,7 @@
         :target="item.new_tab ? '_blank' : undefined"
         :rel="item.new_tab ? 'noopener noreferrer' : undefined"
         :title="item.title || undefined"
-        class="inline-flex items-center rounded-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+        class="ab-focus inline-flex items-center rounded-sm no-underline"
     >
         <StatusPill :label="item.label" :variant="item.variant" :icon="item.icon" />
     </a>

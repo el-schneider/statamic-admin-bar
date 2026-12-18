@@ -7,7 +7,7 @@
                 type="button"
                 :title="`${showBarLabel} (Alt+Shift+A)`"
                 :aria-label="showBarLabel"
-                class="fixed top-[5px] end-1.5 z-20 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                class="ab-focus fixed top-[5px] end-1.5 z-20 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100"
                 @click="toggleCollapsed(false)"
             >
                 <BarIcon name="panel-top-open" />
@@ -23,7 +23,7 @@
                 <span>{{ unauthorized.message }}</span>
                 <a
                     :href="unauthorized.loginUrl"
-                    class="rounded-sm font-medium text-ab-fg underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                    class="ab-focus rounded-sm font-medium text-ab-fg underline underline-offset-2 hover:opacity-80"
                 >
                     {{ unauthorized.loginLabel }}
                 </a>
@@ -31,7 +31,7 @@
                     type="button"
                     :title="unauthorized.dismissLabel"
                     :aria-label="unauthorized.dismissLabel"
-                    class="ms-2 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm text-ab-muted transition-colors hover:bg-ab-surface-hover hover:text-ab-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                    class="ab-focus ms-2 inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-sm text-ab-muted transition-colors hover:bg-ab-surface-hover hover:text-ab-fg"
                     @click="handleDismiss"
                 >
                     <BarIcon name="x" size="xs" />
@@ -46,7 +46,7 @@
                 :style="{ height }"
             >
                 <!-- Start Section -->
-                <div class="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+                <div class="flex h-full min-w-0 items-center gap-0.5 overflow-x-auto px-0.5">
                     <template v-for="(item, index) in data.items.start" :key="item.id">
                         <BarItem :item="item" :busy-id="busyActionId" align="start" @action="runAction" />
                         <span
@@ -128,7 +128,7 @@
                         :title="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
                         :aria-label="data?.labels.dismiss ?? unauthorized?.dismissLabel ?? 'Dismiss'"
                         :class="[
-                            'inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent',
+                            'ab-focus inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors',
                             toast.variant === 'error'
                                 ? 'text-ab-danger-fg/70 hover:bg-ab-danger-bg-hover hover:text-ab-danger-fg'
                                 : 'text-ab-muted hover:bg-ab-surface-hover hover:text-ab-fg',
