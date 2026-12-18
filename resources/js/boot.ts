@@ -61,7 +61,7 @@
     el.dataset.theme = dark ? 'dark' : 'light';
     if (collapsed) {
         el.dataset.collapsed = '1';
-        el.style.cssText = 'position:fixed;bottom:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
+        el.style.cssText = 'position:fixed;top:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
     } else {
         document.documentElement.style.setProperty('--admin-bar-height', height);
         el.style.cssText = `position:sticky;top:0;z-index:99999;height:${height};display:block;background:${dark ? '#09090b' : '#ffffff'};border-bottom:1px solid ${dark ? '#27272a' : '#e4e4e7'}`;

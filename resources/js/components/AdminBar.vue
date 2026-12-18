@@ -1,13 +1,13 @@
 <template>
     <ConfigProvider :teleport-to="portalTarget" :scroll-body="false" :dir="dir" :nonce="nonce">
         <div :dir="dir" :class="['ab-root', isDark ? 'ab-dark' : '']">
-            <!-- Collapsed Restore Pill (keeps top of page 100% clear for screenshots) -->
+            <!-- Collapsed Restore Toggle (anchored in the exact top-end spot of the hide button) -->
             <button
                 v-if="collapsed"
                 type="button"
                 :title="`${showBarLabel} (Alt+Shift+A)`"
                 :aria-label="showBarLabel"
-                class="fixed end-3 bottom-3 z-20 inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-md border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-md transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
+                class="fixed top-1 end-1.5 z-20 inline-flex h-[24px] w-[24px] cursor-pointer items-center justify-center rounded-sm border border-ab-border bg-ab-bg text-ab-fg opacity-45 shadow-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ab-accent"
                 @click="toggleCollapsed(false)"
             >
                 <BarIcon name="panel-top-open" />
@@ -213,7 +213,7 @@ function applyHostGeometry(isCollapsed: boolean): void {
     if (isCollapsed) {
         props.hostElement.dataset.collapsed = '1';
         props.hostElement.style.cssText =
-            'position:fixed;bottom:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
+            'position:fixed;top:0;right:0;z-index:99999;height:0;width:0;overflow:visible';
         document.documentElement.style.removeProperty('--admin-bar-height');
     } else {
         delete props.hostElement.dataset.collapsed;
