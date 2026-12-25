@@ -23,8 +23,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # v2
-      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+      # 2.41.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.4'
           coverage: none
@@ -64,8 +64,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # v2
-      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+      # 2.41.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: ${{ matrix.php }}
           coverage: none
